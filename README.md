@@ -57,6 +57,16 @@ The SDK sends `game_open`, `session_start`, `session_end`, captured exceptions a
 
 **Store app ID (demo or full game).** Every event has `context.app.store_app_id`, the Steam App ID of the running build as text (for example `"1234560"`). A Steam demo has its own App ID, so Manalens can tell demo players from full game players. With Steamworks.NET (the define `MANALENS_STEAMWORKS_NET`, see [Verify Steam ownership](#verify-steam-ownership)) and a started Steam API, the SDK reads it with `SteamUtils.GetAppID()`: no code from your game. If your game calls `SteamAPI.Init()` after `Manalens.Init()`, the SDK reads again every 10 seconds, for about one minute; events before that have no key. The SDK reads only the App ID from Steam. To set it yourself, use `StoreAppId = "1234560"` in the options (or **Store App Id** in **Project Settings > Manalens**); your value wins. Only 1 to 10 digits are sent; another value is ignored with a warning. Without a value and without Steamworks.NET, there is no key.
 
+**Device details.** Every event has `context.screen` and `context.system`, read once in `Init()` on the main thread:
+
+- `screen.width`, `screen.height`: the primary screen size in pixels (`Screen.currentResolution`).
+- `system.os_version`: the major OS version only, from `SystemInfo.operatingSystem`: `11` or `10` on Windows (a build of 22000 or more is `11`), `14` on macOS (`10.15` for macOS 10), `6.5` on Linux (the first two numbers of the kernel), `14` on Android, `17` on iOS. Not the OS build.
+- `system.gpu`: the GPU model name (`SystemInfo.graphicsDeviceName`, at most 128 characters). Not sent without graphics (`Null Device`).
+- `system.cpu_cores`: the band of logical processors (`SystemInfo.processorCount`): `1` (under 4), `4`, `6`, `8`, `12`, or `16` (16 or more). The SDK sends the largest band that is not more than the count, so 13 processors send `12`.
+- `system.memory_gb`: the band of physical memory (`SystemInfo.systemMemorySize`, rounded to the nearest GB): `1` (under 4 GB), `4`, `8`, `12`, `16`, `24`, `32`, or `64` (64 GB or more). The SDK sends the largest band that is not more than the memory, so 23 GB sends `16`. Memory that rounds to 0 GB is not sent.
+
+Privacy: the values are coarse on purpose, so they cannot help to fingerprint a player. The SDK sends no CPU name, no exact core count, no exact memory, no OS build, no serial numbers, no device IDs (`SystemInfo.deviceUniqueIdentifier` is not read), no driver versions, and no MAC addresses. Manalens uses the values as dimensions (for example resolution, GPU, and memory band), never to identify a player. A value that Unity does not give is not sent, and an empty object is not sent. A custom engine layer gives `AppEnvironment.DeviceDetails`.
+
 The `Basic` sample (Package Manager > Manalens > Samples) has a scene with buttons that send an event and an error.
 
 ## Traits

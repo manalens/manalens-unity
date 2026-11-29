@@ -128,6 +128,13 @@ namespace ManalensSdk
         /// Internal: only the Unity layer (assembly Manalens) and the tests set it.
         /// </summary>
         internal Func<string> ReadStoreAppId;
+        /// <summary>
+        /// The screen and system details (P-2893) for context.screen and
+        /// context.system on every event. The engine layer reads them once, on
+        /// the main thread, before Init() (Unity: Manalens.Init). The SDK checks
+        /// the values in Init() and leaves out unknown ones. Null: none sent.
+        /// </summary>
+        public DeviceDetails DeviceDetails;
     }
 
     /// <summary>The kind of a captured engine log message.</summary>
