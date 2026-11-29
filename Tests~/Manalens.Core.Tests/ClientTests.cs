@@ -363,13 +363,13 @@ namespace Manalens.Tests
             {
                 Assert.Equal("track", e.Str("type"));
                 Assert.Equal("app", e.Str("channel"));
-                Assert.Equal("0.10.0", e.Str("version"));
+                Assert.Equal("0.11.0", e.Str("version"));
                 Assert.Matches("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", e.Str("message_id"));
                 Assert.Equal(client.AnonymousId, e.Str("anonymous_id"));
                 Assert.Equal(client.SessionId, e.Str("session_id"));
                 Assert.Equal("2027-01-15T08:00:00.000Z", e.Str("original_timestamp"));
                 var context = e.GetProperty("context");
-                Assert.Equal(new[] { "app", "library_name", "library_version", "locale" }, context.EnumerateObject().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
+                Assert.Equal(new[] { "app", "library_name", "library_version", "locale", "screen", "system" }, context.EnumerateObject().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
                 Assert.Equal("en-US", context.Str("locale"));
                 Assert.Equal("Manalens Unity SDK", context.Str("library_name"));
                 var app = context.GetProperty("app");

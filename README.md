@@ -57,6 +57,17 @@ The SDK sends `game_open`, `session_start`, `session_end`, captured exceptions a
 
 **Store app ID (demo or full game).** Every event has `context.app.store_app_id`, the Steam App ID of the running build as text (for example `"1234560"`). A Steam demo has its own App ID, so Manalens can tell demo players from full game players. With Steamworks.NET (the define `MANALENS_STEAMWORKS_NET`, see [Verify Steam ownership](#verify-steam-ownership)) and a started Steam API, the SDK reads it with `SteamUtils.GetAppID()`: no code from your game. If your game calls `SteamAPI.Init()` after `Manalens.Init()`, the SDK reads again every 10 seconds, for about one minute; events before that have no key. The SDK reads only the App ID from Steam. To set it yourself, use `StoreAppId = "1234560"` in the options (or **Store App Id** in **Project Settings > Manalens**); your value wins. Only 1 to 10 digits are sent; another value is ignored with a warning. Without a value and without Steamworks.NET, there is no key. A custom engine layer can give `AppEnvironment.ReadStoreAppId`.
 
+**Device details.** Every event has `context.screen` and `context.system`, read once in `Init()` on the main thread:
+
+- `screen.width`, `screen.height`: the primary screen size in pixels (`Screen.currentResolution`).
+- `system.os_version`: the OS version only, for example `10.0.22631` or `14.5.0`, from `SystemInfo.operatingSystem` (at most 64 characters). On Linux it is the kernel version.
+- `system.gpu`: the GPU model name (`SystemInfo.graphicsDeviceName`, at most 128 characters). Not sent without graphics (`Null Device`).
+- `system.cpu`: the CPU model name (`SystemInfo.processorType`, at most 128 characters).
+- `system.cpu_cores`: logical processors (`SystemInfo.processorCount`).
+- `system.memory_gb`: physical memory in GB, rounded to the nearest integer (`SystemInfo.systemMemorySize`).
+
+Privacy: only model names and coarse numbers. The SDK sends no serial numbers, no device IDs (`SystemInfo.deviceUniqueIdentifier` is not read), no driver versions, and no MAC addresses. Manalens uses the values as dimensions (for example resolution, GPU, and memory band), never to identify a player. A value that Unity does not give is not sent, and an empty object is not sent. A custom engine layer gives `AppEnvironment.DeviceDetails`.
+
 The `Basic` sample (Package Manager > Manalens > Samples) has a scene with buttons that send an event and an error.
 
 ## Traits

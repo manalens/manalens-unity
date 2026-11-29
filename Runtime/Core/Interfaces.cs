@@ -127,6 +127,13 @@ namespace ManalensSdk
         /// every 10 seconds, at most 6 times in all. A throw counts as no value.
         /// </summary>
         public Func<string> ReadStoreAppId;
+        /// <summary>
+        /// The screen and system details (P-2893) for context.screen and
+        /// context.system on every event. The engine layer reads them once, on
+        /// the main thread, before Init() (Unity: Manalens.Init). The SDK checks
+        /// the values in Init() and leaves out unknown ones. Null: none sent.
+        /// </summary>
+        public DeviceDetails DeviceDetails;
     }
 
     /// <summary>The kind of a captured engine log message.</summary>

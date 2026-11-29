@@ -21,7 +21,7 @@ namespace ManalensSdk
     public sealed class AnalyticsClient
     {
         public const string LibraryName = "Manalens Unity SDK";
-        public const string LibraryVersion = "0.10.0";
+        public const string LibraryVersion = "0.11.0";
         public const string Engine = "unity";
         public const string StateName = "manalens_state";
         public const string QueueName = "manalens_queue";
@@ -158,6 +158,8 @@ namespace ManalensSdk
         int _batchLimit = int.MaxValue;
         string _appVersion = "", _build = "", _storefront = "", _platform = "other", _url = "";
         string _device; // context.app.device (steam_deck), or null: not sent.
+        // context.screen and context.system (P-2893), read once in Init(). Null: not sent.
+        List<KeyValuePair<string, object>> _screen, _system;
         string _storeAppId = ""; // context.app.store_app_id: the option, or the store API's value. "": not sent.
         int _storeAppIdReads; // AppEnvironment.ReadStoreAppId calls left in this launch
         double _nextStoreAppIdAt;
@@ -306,6 +308,8 @@ namespace ManalensSdk
                 else if (platform != "")
                     _platform = platform;
                 _device = Platforms.DetectDevice(_env.GetEnvironmentVariable);
+                _screen = _env.DeviceDetails?.ScreenValues();
+                _system = _env.DeviceDetails?.SystemValues();
                 _storeAppId = (_options.StoreAppId ?? "").Trim();
                 if (_storeAppId != "" && !IsValidStoreAppId(_storeAppId))
                 {
@@ -1126,6 +1130,9 @@ namespace ManalensSdk
             foreach (var pair in AppValues()) app[pair.Key] = pair.Value;
             var context = new Dictionary<string, object> { ["app"] = new Dictionary<string, object>(app), ["library_name"] = LibraryName, ["library_version"] = LibraryVersion };
             if (!string.IsNullOrEmpty(_env.Locale)) context["locale"] = Left(_env.Locale.Replace('_', '-'), 32);
+            // A copy for BeforeSend to read; the SDK sends its own values.
+            if (_screen != null) context["screen"] = ToDictionary(_screen);
+            if (_system != null) context["system"] = ToDictionary(_system);
             var view = new Dictionary<string, object>
             {
                 ["type"] = type,
@@ -1200,6 +1207,13 @@ namespace ManalensSdk
             return true;
         }
 
+        static Dictionary<string, object> ToDictionary(List<KeyValuePair<string, object>> values)
+        {
+            var map = new Dictionary<string, object>();
+            foreach (var pair in values) map[pair.Key] = pair.Value;
+            return map;
+        }
+
         static bool Same(Dictionary<string, object> values, string key, string expected)
         {
             var has = values.TryGetValue(key, out var value) && value != null;
@@ -1229,6 +1243,16 @@ namespace ManalensSdk
             Json.WriteString(sb, LibraryName);
             sb.Append(",\"library_version\":");
             Json.WriteString(sb, LibraryVersion);
+            if (_screen != null)
+            {
+                sb.Append(",\"screen\":");
+                Json.WriteObject(sb, _screen);
+            }
+            if (_system != null)
+            {
+                sb.Append(",\"system\":");
+                Json.WriteObject(sb, _system);
+            }
             sb.Append('}');
         }
 
