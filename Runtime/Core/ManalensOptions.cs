@@ -28,6 +28,15 @@ namespace ManalensSdk
         /// <summary>steam, itch, epic, gog, app_store, play, psn, xbox, nintendo or other.</summary>
         public string Storefront = "";
         /// <summary>
+        /// The store's app ID of this build (P-2905): only digits, at most 10,
+        /// for example the Steam App ID "1234560". A Steam demo has its own App
+        /// ID, so Manalens can tell the demo from the full game. Sent as
+        /// context.app.store_app_id. Empty (default): read from Steam
+        /// (SteamUtils.GetAppID() with Steamworks.NET) when the Steam API runs.
+        /// A value here wins. Another value is ignored with a warning.
+        /// </summary>
+        public string StoreAppId = "";
+        /// <summary>
         /// Empty (default): detected from Application.platform. Set it when the
         /// detection cannot name the console, for example "switch2" in a
         /// Nintendo Switch 2 build. Values: windows, macos, linux, web, android,

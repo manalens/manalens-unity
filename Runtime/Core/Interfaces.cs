@@ -118,6 +118,15 @@ namespace ManalensSdk
         /// give their own function.
         /// </summary>
         public Func<string, string> GetEnvironmentVariable = System.Environment.GetEnvironmentVariable;
+        /// <summary>
+        /// Reads the store's app ID of the running build from the engine's store
+        /// API (Unity: SteamUtils.GetAppID() with Steamworks.NET), or returns
+        /// null or empty when the store API is not started yet. Null (default):
+        /// no store API. Used only when the StoreAppId option is empty. The SDK
+        /// calls it in Init() and then, until it gives a value, from Update()
+        /// every 10 seconds, at most 6 times in all. A throw counts as no value.
+        /// </summary>
+        public Func<string> ReadStoreAppId;
     }
 
     /// <summary>The kind of a captured engine log message.</summary>

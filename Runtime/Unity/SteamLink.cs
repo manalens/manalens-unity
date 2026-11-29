@@ -47,6 +47,30 @@ namespace ManalensSdk
             }
         }
 
+        /// <summary>
+        /// The Steam App ID of this build (SteamUtils.GetAppID()), as text, or
+        /// null when the Steam API is not started (P-2905). Only the App ID is
+        /// read. Without Steamworks.NET: always null.
+        /// </summary>
+        internal static string ReadAppId()
+        {
+#if MANALENS_STEAMWORKS_NET
+            try
+            {
+                if (!SteamAPI.IsSteamRunning()) return null;
+                var id = SteamUtils.GetAppID().m_AppId;
+                return id == 0 ? null : id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+            catch (System.Exception)
+            {
+                // Steam is not initialized (SteamAPI.Init not called yet): the SDK tries again later.
+                return null;
+            }
+#else
+            return null;
+#endif
+        }
+
         /// <summary>The SteamLink option: called every frame by the driver; asks for one ticket per launch, after consent.</summary>
         internal static void Tick(AnalyticsClient client)
         {

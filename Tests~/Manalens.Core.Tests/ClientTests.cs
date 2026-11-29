@@ -179,6 +179,146 @@ namespace Manalens.Tests
             Assert.Equal("steam_deck", Platforms.DetectDevice(name => name == "SteamDeck" ? "1" : null));
         }
 
+        static List<string> SentStoreAppIds(Device device) => device.Transport.AllEvents
+            .Select(e => e.GetProperty("context").GetProperty("app").Str("store_app_id") ?? "").Distinct().ToList();
+
+        [Fact]
+        public void NoStoreAppIdWithoutTheOptionOrAStore()
+        {
+            var device = new Device();
+            var client = device.Launch();
+            client.Track("level_complete");
+            client.RequestFlush();
+            client.Update();
+            Assert.NotEmpty(device.Transport.AllEvents);
+            Assert.Equal(new[] { "" }, SentStoreAppIds(device));
+            Assert.Equal("", client.StoreAppId);
+        }
+
+        [Theory]
+        [InlineData("1234560", "1234560")]
+        [InlineData(" 480 ", "480")]
+        [InlineData("1234567890", "1234567890")]
+        public void TheStoreAppIdOptionIsOnEveryEvent(string option, string sent)
+        {
+            var device = new Device();
+            var client = device.Launch(Device.Options(o => o.StoreAppId = option));
+            client.Track("level_complete");
+            client.TrackError("Save failed");
+            client.RequestFlush();
+            client.Update();
+            Assert.Contains(device.Transport.AllEvents, e => e.Name() == "game_open");
+            Assert.Equal(new[] { sent }, SentStoreAppIds(device));
+        }
+
+        [Theory]
+        [InlineData("12345678901")]
+        [InlineData("12a")]
+        [InlineData("-5")]
+        [InlineData("1.5")]
+        [InlineData("0x10")]
+        [InlineData("\u0661\u0662\u0663")]
+        [InlineData("12 34")]
+        public void AStoreAppIdThatIsNotDigitsIsDropped(string option)
+        {
+            var device = new Device();
+            var client = device.Launch(Device.Options(o => o.StoreAppId = option));
+            client.Track("level_complete");
+            client.RequestFlush();
+            client.Update();
+            Assert.Equal(new[] { "" }, SentStoreAppIds(device));
+            Assert.True(device.Log.Has("StoreAppId must be 1 to 10 digits"));
+        }
+
+        [Fact]
+        public void TheStoreAppIdIsReadFromTheStoreWithNoCodeFromTheGame()
+        {
+            var device = new Device { ReadStoreAppId = () => "480" };
+            var client = device.Launch();
+            client.Track("level_complete");
+            client.RequestFlush();
+            client.Update();
+            Assert.Contains(device.Transport.AllEvents, e => e.Name() == "game_open");
+            Assert.Equal(new[] { "480" }, SentStoreAppIds(device));
+        }
+
+        [Fact]
+        public void TheStoreAppIdOptionWinsOverTheStore()
+        {
+            var reads = 0;
+            var device = new Device { ReadStoreAppId = () => { reads++; return "480"; } };
+            var client = device.Launch(Device.Options(o => o.StoreAppId = "1234560"));
+            client.Track("level_complete");
+            client.RequestFlush();
+            client.Update();
+            Assert.Equal(new[] { "1234560" }, SentStoreAppIds(device));
+            Assert.Equal(0, reads);
+        }
+
+        [Fact]
+        public void AStoreThatStartsLaterIsReadAgainEveryTenSeconds()
+        {
+            string steam = null; // Steam is not started yet.
+            var reads = 0;
+            var device = new Device { ReadStoreAppId = () => { reads++; return steam; } };
+            var client = device.Launch();
+            Assert.Equal(1, reads);
+            client.Update();
+            Assert.Equal(1, reads); // Not again before 10 s.
+            Assert.Equal("", client.StoreAppId);
+            steam = "480";
+            device.Clock.Advance(AnalyticsClient.StoreAppIdRetrySeconds);
+            client.Update();
+            Assert.Equal(2, reads);
+            Assert.Equal("480", client.StoreAppId);
+            device.Clock.Advance(AnalyticsClient.StoreAppIdRetrySeconds);
+            client.Update();
+            Assert.Equal(2, reads); // Read once it has a value.
+            client.Track("level_complete");
+            client.RequestFlush();
+            client.Update();
+            Assert.Equal("480", device.Transport.AllEvents.Last(e => e.Name() == "level_complete").GetProperty("context").GetProperty("app").Str("store_app_id"));
+        }
+
+        [Fact]
+        public void TheStoreReadsStopAfterSixTries()
+        {
+            var reads = 0;
+            var device = new Device { ReadStoreAppId = () => { reads++; return reads == 3 ? throw new InvalidOperationException("Steamworks is not initialized") : "0"; } };
+            var client = device.Launch();
+            for (var i = 0; i < 20; i++)
+            {
+                device.Clock.Advance(AnalyticsClient.StoreAppIdRetrySeconds);
+                client.Update();
+            }
+            Assert.Equal(AnalyticsClient.StoreAppIdReads, reads);
+            Assert.Equal("", client.StoreAppId);
+        }
+
+        [Fact]
+        public void AStoreValueThatIsNotDigitsIsNotSent()
+        {
+            var reads = 0;
+            var device = new Device { ReadStoreAppId = () => { reads++; return "app-480"; } };
+            var client = device.Launch();
+            device.Clock.Advance(AnalyticsClient.StoreAppIdRetrySeconds);
+            client.Update();
+            Assert.Equal(1, reads);
+            Assert.Equal("", client.StoreAppId);
+            Assert.True(device.Log.Has("not 1 to 10 digits"));
+        }
+
+        [Fact]
+        public void IsValidStoreAppIdAcceptsOnlyOneToTenDigits()
+        {
+            Assert.True(AnalyticsClient.IsValidStoreAppId("0"));
+            Assert.True(AnalyticsClient.IsValidStoreAppId("4294967295"));
+            Assert.False(AnalyticsClient.IsValidStoreAppId(""));
+            Assert.False(AnalyticsClient.IsValidStoreAppId(null));
+            Assert.False(AnalyticsClient.IsValidStoreAppId("12345678901"));
+            Assert.False(AnalyticsClient.IsValidStoreAppId("\uff11"));
+        }
+
         [Fact]
         public void AppVersionDefaultsToTheEngineVersion()
         {
@@ -223,7 +363,7 @@ namespace Manalens.Tests
             {
                 Assert.Equal("track", e.Str("type"));
                 Assert.Equal("app", e.Str("channel"));
-                Assert.Equal("0.9.0", e.Str("version"));
+                Assert.Equal("0.10.0", e.Str("version"));
                 Assert.Matches("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", e.Str("message_id"));
                 Assert.Equal(client.AnonymousId, e.Str("anonymous_id"));
                 Assert.Equal(client.SessionId, e.Str("session_id"));

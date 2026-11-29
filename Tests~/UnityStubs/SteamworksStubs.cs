@@ -1,7 +1,7 @@
 // Steamworks.NET stand-ins for the compile check of Runtime/Unity/SteamLink.cs
 // with MANALENS_STEAMWORKS_NET. The names and types follow Steamworks.NET
 // (com.rlabrecque.steamworks.net): SteamUser.GetAuthTicketForWebApi,
-// Callback<GetTicketForWebApiResponse_t> and HAuthTicket.
+// Callback<GetTicketForWebApiResponse_t>, HAuthTicket and SteamUtils.GetAppID.
 namespace Steamworks
 {
     public enum EResult { k_EResultOK = 1, k_EResultFail = 2 }
@@ -29,6 +29,17 @@ namespace Steamworks
     public static class SteamAPI
     {
         public static bool IsSteamRunning() => false;
+    }
+
+    public struct AppId_t
+    {
+        public uint m_AppId;
+        public AppId_t(uint value) { m_AppId = value; }
+    }
+
+    public static class SteamUtils
+    {
+        public static AppId_t GetAppID() => new AppId_t(0);
     }
 
     public static class SteamUser

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.0 (2026-11-29)
+
+- Store app ID (P-2905): every event has `context.app.store_app_id`, the Steam App ID of the running build as text (for example `"1234560"`). A Steam demo has its own App ID, so Manalens can tell the demo from the full game. With Steamworks.NET (`MANALENS_STEAMWORKS_NET`) and a started Steam API, the SDK reads it with `SteamUtils.GetAppID()`, with no code from the game. If the game starts Steam after `Init()`, the SDK reads again from `Update()` every 10 seconds, at most 6 reads in all (about one minute), as the `SteamLink` option does. It reads only the App ID from Steam. The new option `StoreAppId` (also in **Project Settings > Manalens**) sets the value by hand and wins over Steam. Only 1 to 10 digits are sent; another value is ignored with a warning. Without a value and without Steamworks.NET, the key is absent. New for a custom engine layer and for tests: `AppEnvironment.ReadStoreAppId`, `AnalyticsClient.StoreAppId`, and `AnalyticsClient.IsValidStoreAppId()`.
+- Tests: the option, wrong values, the read from the store, the option wins, a store that starts later, the end of the reads, and a store value that is not digits. The fixtures change only by the library version.
+
 ## 0.9.0 (2026-11-28)
 
 - Breaking: the game-to-website identity handoff has new names (P-2889). `Manalens.LinkUrl(url)` is now `Manalens.GetHandoffUrl(url)` (and `AnalyticsClient.LinkUrl` is now `AnalyticsClient.GetHandoffUrl`). The URL parameter `mana_hid` is now `mana_handoff`. `LinkUrl` is removed, with no alias. The behavior does not change: it makes a link to your website that keeps this player, with the value `<anonymous ID>.<unix seconds>`, and it returns the URL unchanged before consent or without an anonymous ID. The value holds the current time and the link works for 10 minutes, so call it when the player clicks. Use a web SDK that reads `mana_handoff`.
