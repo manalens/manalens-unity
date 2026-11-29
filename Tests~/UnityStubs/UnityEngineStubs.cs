@@ -50,7 +50,6 @@ namespace UnityEngine
     {
         public static string operatingSystem => "";
         public static string graphicsDeviceName => "";
-        public static string processorType => "";
         public static int processorCount => 0;
         public static int systemMemorySize => 0;
     }

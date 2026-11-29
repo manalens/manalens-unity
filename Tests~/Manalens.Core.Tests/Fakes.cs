@@ -140,9 +140,8 @@ namespace Manalens.Tests
         {
             ScreenWidth = 1920,
             ScreenHeight = 1080,
-            OsVersion = "10.0.22631",
+            OsVersion = "11",
             Gpu = "NVIDIA GeForce RTX 3060",
-            Cpu = "AMD Ryzen 5 5600X 6-Core Processor",
             CpuCores = 12,
             MemoryGb = 16,
         };

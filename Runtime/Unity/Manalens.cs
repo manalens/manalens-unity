@@ -287,7 +287,8 @@ namespace ManalensSdk
 
         /// <summary>
         /// The screen and system details (P-2893) for context.screen and
-        /// context.system. Only model names and coarse numbers. Each value is
+        /// context.system. Only a GPU model name and coarse values (the
+        /// major OS version, bands of processors and memory). Each value is
         /// read on its own: one that throws stays unknown and is not sent.
         /// Call on the main thread.
         /// </summary>
@@ -303,7 +304,6 @@ namespace ManalensSdk
             catch (Exception) { }
             try { details.OsVersion = DeviceDetails.OsVersionFromUnity(SystemInfo.operatingSystem); } catch (Exception) { }
             try { details.Gpu = SystemInfo.graphicsDeviceName; } catch (Exception) { }
-            try { details.Cpu = SystemInfo.processorType; } catch (Exception) { }
             try { details.CpuCores = SystemInfo.processorCount; } catch (Exception) { }
             try { details.MemoryGb = DeviceDetails.MemoryGbFromMb(SystemInfo.systemMemorySize); } catch (Exception) { }
             return details;
