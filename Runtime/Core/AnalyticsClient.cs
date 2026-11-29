@@ -21,7 +21,7 @@ namespace ManalensSdk
     public sealed class AnalyticsClient
     {
         public const string LibraryName = "Manalens Unity SDK";
-        public const string LibraryVersion = "0.10.0";
+        public const string LibraryVersion = "0.10.1";
         public const string Engine = "unity";
         public const string StateName = "manalens_state";
         public const string QueueName = "manalens_queue";
@@ -78,14 +78,14 @@ namespace ManalensSdk
         /// <summary>LinkSteam(): the identity of the Steam Web API ticket. The server accepts only this one.</summary>
         public const string SteamTicketIdentity = "manalens";
         /// <summary>context.app.store_app_id: at most this many digits (a Steam App ID such as "1234560").</summary>
-        public const int StoreAppIdMaxLength = 10;
+        internal const int StoreAppIdMaxLength = 10;
         /// <summary>
         /// AppEnvironment.ReadStoreAppId: the game may start Steam after the
         /// SDK, so the SDK reads again every StoreAppIdRetrySeconds, at most
         /// this many reads in all (about one minute).
         /// </summary>
-        public const int StoreAppIdReads = 6;
-        public const double StoreAppIdRetrySeconds = 10;
+        internal const int StoreAppIdReads = 6;
+        internal const double StoreAppIdRetrySeconds = 10;
         /// <summary>
         /// The SteamLink option links this long after the first accepted batch
         /// of the launch, so the collector has stored the install's events
@@ -1078,10 +1078,10 @@ namespace ManalensSdk
         }
 
         /// <summary>The value of context.app.store_app_id: the option, or the value of AppEnvironment.ReadStoreAppId. "": none.</summary>
-        public string StoreAppId { get { lock (_gate) return _storeAppId; } }
+        internal string StoreAppId { get { lock (_gate) return _storeAppId; } }
 
         /// <summary>true when the text can be context.app.store_app_id: 1 to StoreAppIdMaxLength ASCII digits.</summary>
-        public static bool IsValidStoreAppId(string value)
+        internal static bool IsValidStoreAppId(string value)
         {
             if (string.IsNullOrEmpty(value) || value.Length > StoreAppIdMaxLength) return false;
             foreach (var c in value)

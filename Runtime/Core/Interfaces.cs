@@ -125,8 +125,9 @@ namespace ManalensSdk
         /// no store API. Used only when the StoreAppId option is empty. The SDK
         /// calls it in Init() and then, until it gives a value, from Update()
         /// every 10 seconds, at most 6 times in all. A throw counts as no value.
+        /// Internal: only the Unity layer (assembly Manalens) and the tests set it.
         /// </summary>
-        public Func<string> ReadStoreAppId;
+        internal Func<string> ReadStoreAppId;
     }
 
     /// <summary>The kind of a captured engine log message.</summary>
