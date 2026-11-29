@@ -21,7 +21,7 @@ namespace ManalensSdk
     public sealed class AnalyticsClient
     {
         public const string LibraryName = "Manalens Unity SDK";
-        public const string LibraryVersion = "0.9.0";
+        public const string LibraryVersion = "0.10.0";
         public const string Engine = "unity";
         public const string StateName = "manalens_state";
         public const string QueueName = "manalens_queue";
@@ -77,6 +77,15 @@ namespace ManalensSdk
         public static readonly string[] ProtectedTraits = { "email", "itch_user_id", "stripe_customer_id", "paddle_customer_id" };
         /// <summary>LinkSteam(): the identity of the Steam Web API ticket. The server accepts only this one.</summary>
         public const string SteamTicketIdentity = "manalens";
+        /// <summary>context.app.store_app_id: at most this many digits (a Steam App ID such as "1234560").</summary>
+        public const int StoreAppIdMaxLength = 10;
+        /// <summary>
+        /// AppEnvironment.ReadStoreAppId: the game may start Steam after the
+        /// SDK, so the SDK reads again every StoreAppIdRetrySeconds, at most
+        /// this many reads in all (about one minute).
+        /// </summary>
+        public const int StoreAppIdReads = 6;
+        public const double StoreAppIdRetrySeconds = 10;
         /// <summary>
         /// The SteamLink option links this long after the first accepted batch
         /// of the launch, so the collector has stored the install's events
@@ -149,6 +158,9 @@ namespace ManalensSdk
         int _batchLimit = int.MaxValue;
         string _appVersion = "", _build = "", _storefront = "", _platform = "other", _url = "";
         string _device; // context.app.device (steam_deck), or null: not sent.
+        string _storeAppId = ""; // context.app.store_app_id: the option, or the store API's value. "": not sent.
+        int _storeAppIdReads; // AppEnvironment.ReadStoreAppId calls left in this launch
+        double _nextStoreAppIdAt;
         readonly List<QueueEntry> _queue = new List<QueueEntry>();
         bool _queueDirty, _sending, _flushRequested;
         string[] _deferredIdentify;
@@ -294,6 +306,14 @@ namespace ManalensSdk
                 else if (platform != "")
                     _platform = platform;
                 _device = Platforms.DetectDevice(_env.GetEnvironmentVariable);
+                _storeAppId = (_options.StoreAppId ?? "").Trim();
+                if (_storeAppId != "" && !IsValidStoreAppId(_storeAppId))
+                {
+                    _log.Warning("StoreAppId must be 1 to " + StoreAppIdMaxLength + " digits (a Steam App ID); ignored");
+                    _storeAppId = "";
+                }
+                _storeAppIdReads = _storeAppId == "" && _env.ReadStoreAppId != null ? StoreAppIdReads : 0;
+                ReadStoreAppId();
                 _initialized = true;
                 _serverQuiet = _env.IsServerBuild && !_options.TrackServerBuilds;
                 if (_serverQuiet) _log.Info("server build (UNITY_SERVER or batch mode); no game_open, session or game_crash events. Set TrackServerBuilds to send them");
@@ -554,6 +574,7 @@ namespace ManalensSdk
                 if (hang != null) RecordRecoveredHang(hang);
                 DrainLogs();
                 var now = Now();
+                if (_storeAppIdReads > 0 && now >= _nextStoreAppIdAt) ReadStoreAppId();
                 if (now >= _nextTickAt)
                 {
                     _nextTickAt = now + TickInterval();
@@ -1052,7 +1073,39 @@ namespace ManalensSdk
             if (_build != "") app.Add(new KeyValuePair<string, object>("build", _build));
             if (_storefront != "") app.Add(new KeyValuePair<string, object>("storefront", _storefront));
             if (_device != null) app.Add(new KeyValuePair<string, object>("device", _device));
+            if (_storeAppId != "") app.Add(new KeyValuePair<string, object>("store_app_id", _storeAppId));
             return app;
+        }
+
+        /// <summary>The value of context.app.store_app_id: the option, or the value of AppEnvironment.ReadStoreAppId. "": none.</summary>
+        public string StoreAppId { get { lock (_gate) return _storeAppId; } }
+
+        /// <summary>true when the text can be context.app.store_app_id: 1 to StoreAppIdMaxLength ASCII digits.</summary>
+        public static bool IsValidStoreAppId(string value)
+        {
+            if (string.IsNullOrEmpty(value) || value.Length > StoreAppIdMaxLength) return false;
+            foreach (var c in value)
+                if (c < '0' || c > '9') return false;
+            return true;
+        }
+
+        /// <summary>
+        /// One call of AppEnvironment.ReadStoreAppId (no StoreAppId option).
+        /// No value yet (Steam is not started): Update() tries again later. A
+        /// value that is not 1 to 10 digits stops the reads.
+        /// </summary>
+        void ReadStoreAppId()
+        {
+            if (_storeAppIdReads <= 0) return;
+            _storeAppIdReads--;
+            _nextStoreAppIdAt = Now() + StoreAppIdRetrySeconds;
+            string value;
+            try { value = _env.ReadStoreAppId()?.Trim(); }
+            catch (Exception) { value = null; }
+            if (string.IsNullOrEmpty(value) || value == "0") return;
+            _storeAppIdReads = 0;
+            if (IsValidStoreAppId(value)) _storeAppId = value;
+            else _log.Warning("the store gave an app ID that is not 1 to " + StoreAppIdMaxLength + " digits; not sent");
         }
 
         /// <summary>

@@ -38,6 +38,9 @@ namespace ManalensSdk
         [Tooltip("steam, itch, epic, gog, app_store, play, psn, xbox, nintendo or other. Empty: not sent.")]
         public string Storefront = "";
 
+        [Tooltip("The store's app ID of this build, only digits (a Steam App ID such as 1234560). A demo has its own App ID. Empty: read from Steam with Steamworks.NET.")]
+        public string StoreAppId = "";
+
         [Tooltip("A dedicated server build (UNITY_SERVER, or a player in batch mode) is not a player. Off: it sends no game_open, sessions or crash events. Track() still works.")]
         public bool TrackServerBuilds;
 
@@ -60,6 +63,7 @@ namespace ManalensSdk
                 AppVersion = string.IsNullOrWhiteSpace(AppVersion) ? null : AppVersion.Trim(),
                 Build = (Build ?? "").Trim(),
                 Storefront = (Storefront ?? "").Trim(),
+                StoreAppId = (StoreAppId ?? "").Trim(),
                 TrackServerBuilds = TrackServerBuilds,
                 HangThresholdSeconds = HangThresholdSeconds,
                 Debug = Debug,

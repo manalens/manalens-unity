@@ -111,6 +111,8 @@ namespace ManalensSdk
                 IsServerBuild = IsServerBuild(),
                 CrashFiles = UnityCrashFiles.ForThisPlayer(),
                 HangWatchdogThread = true,
+                // The Steam App ID (P-2905) when Steamworks.NET is in the build; the StoreAppId option wins.
+                ReadStoreAppId = SteamLink.Available ? SteamLink.ReadAppId : (Func<string>)null,
             };
 #if UNITY_WEBGL && !UNITY_EDITOR
             IStorage storage = BrowserStorage.Create();
