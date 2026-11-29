@@ -35,6 +35,25 @@ namespace UnityEngine
         internal static void Touch() { logMessageReceivedThreaded?.Invoke("", "", LogType.Log); wantsToQuit?.Invoke(); quitting?.Invoke(); }
     }
 
+    public struct Resolution
+    {
+        public int width { get; set; }
+        public int height { get; set; }
+    }
+
+    public static class Screen
+    {
+        public static Resolution currentResolution => default;
+    }
+
+    public static class SystemInfo
+    {
+        public static string operatingSystem => "";
+        public static string graphicsDeviceName => "";
+        public static int processorCount => 0;
+        public static int systemMemorySize => 0;
+    }
+
     public static class Debug
     {
         public static void Log(object message) { }

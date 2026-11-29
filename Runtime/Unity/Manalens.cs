@@ -113,6 +113,8 @@ namespace ManalensSdk
                 HangWatchdogThread = true,
                 // The Steam App ID (P-2905) when Steamworks.NET is in the build; the StoreAppId option wins.
                 ReadStoreAppId = SteamLink.Available ? SteamLink.ReadAppId : (Func<string>)null,
+                // Screen and system details (P-2893), read here on the main thread.
+                DeviceDetails = ReadDeviceDetails(),
             };
 #if UNITY_WEBGL && !UNITY_EDITOR
             IStorage storage = BrowserStorage.Create();
@@ -281,6 +283,30 @@ namespace ManalensSdk
         {
             try { return (int)Math.Round(TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow).TotalMinutes); }
             catch (Exception) { return null; }
+        }
+
+        /// <summary>
+        /// The screen and system details (P-2893) for context.screen and
+        /// context.system. Only a GPU model name and coarse values (the
+        /// major OS version, bands of processors and memory). Each value is
+        /// read on its own: one that throws stays unknown and is not sent.
+        /// Call on the main thread.
+        /// </summary>
+        static DeviceDetails ReadDeviceDetails()
+        {
+            var details = new DeviceDetails();
+            try
+            {
+                var resolution = Screen.currentResolution;
+                details.ScreenWidth = resolution.width;
+                details.ScreenHeight = resolution.height;
+            }
+            catch (Exception) { }
+            try { details.OsVersion = DeviceDetails.OsVersionFromUnity(SystemInfo.operatingSystem); } catch (Exception) { }
+            try { details.Gpu = SystemInfo.graphicsDeviceName; } catch (Exception) { }
+            try { details.CpuCores = SystemInfo.processorCount; } catch (Exception) { }
+            try { details.MemoryGb = DeviceDetails.MemoryGbFromMb(SystemInfo.systemMemorySize); } catch (Exception) { }
+            return details;
         }
 
         /// <summary>

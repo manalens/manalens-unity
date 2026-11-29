@@ -129,6 +129,22 @@ namespace Manalens.Tests
         public Dictionary<string, string> EnvironmentVariables = new Dictionary<string, string>();
         /// <summary>The store API of this device (AppEnvironment.ReadStoreAppId). Null: none.</summary>
         public Func<string> ReadStoreAppId;
+        /// <summary>
+        /// The screen and system details of this device (P-2893). The fixed
+        /// values of sdks/SPEC.md "Device details" by default, so the fixtures
+        /// do not depend on the test machine. Null: none.
+        /// </summary>
+        public DeviceDetails DeviceDetails = FixedDeviceDetails();
+
+        public static DeviceDetails FixedDeviceDetails() => new DeviceDetails
+        {
+            ScreenWidth = 1920,
+            ScreenHeight = 1080,
+            OsVersion = "11",
+            Gpu = "NVIDIA GeForce RTX 3060",
+            CpuCores = 12,
+            MemoryGb = 16,
+        };
 
         public static ManalensOptions Options(Action<ManalensOptions> change = null)
         {
@@ -142,7 +158,7 @@ namespace Manalens.Tests
         {
             Transport = new FakeTransport();
             Log = new ListLog();
-            var client = new AnalyticsClient(options ?? Options(), new AppEnvironment { Platform = platform, Locale = "en_US", DefaultAppVersion = "1.4.0", UtcOffsetMinutes = UtcOffsetMinutes, IsServerBuild = ServerBuild, CrashFiles = CrashFiles, GetEnvironmentVariable = name => EnvironmentVariables.TryGetValue(name, out var value) ? value : null, ReadStoreAppId = ReadStoreAppId }, Storage, OnlyITransport ? new OnlyITransport(Transport) : (ITransport)Transport, Clock, Log)
+            var client = new AnalyticsClient(options ?? Options(), new AppEnvironment { Platform = platform, Locale = "en_US", DefaultAppVersion = "1.4.0", UtcOffsetMinutes = UtcOffsetMinutes, IsServerBuild = ServerBuild, CrashFiles = CrashFiles, GetEnvironmentVariable = name => EnvironmentVariables.TryGetValue(name, out var value) ? value : null, ReadStoreAppId = ReadStoreAppId, DeviceDetails = DeviceDetails }, Storage, OnlyITransport ? new OnlyITransport(Transport) : (ITransport)Transport, Clock, Log)
             {
                 Random = () => 0.5,
             };
