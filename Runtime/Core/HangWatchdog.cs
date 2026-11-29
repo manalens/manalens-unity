@@ -2,8 +2,11 @@ using System;
 using System.Runtime.CompilerServices;
 using System.Threading;
 
-// Tests only: HangWatchdog.ForTests (a threshold under the 1 s minimum).
+// Tests: HangWatchdog.ForTests (a threshold under the 1 s minimum) and the
+// store app ID internals (AnalyticsClient.StoreAppId, IsValidStoreAppId).
 [assembly: InternalsVisibleTo("Manalens.Core.Tests")]
+// The Unity layer (Runtime/Manalens.asmdef): AppEnvironment.ReadStoreAppId.
+[assembly: InternalsVisibleTo("Manalens")]
 
 namespace ManalensSdk
 {

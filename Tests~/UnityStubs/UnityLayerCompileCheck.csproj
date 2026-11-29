@@ -11,6 +11,8 @@
     <NoWarn>CS0067</NoWarn>
     <!-- Also compile the Steamworks.NET helper (SteamLink.cs) against SteamworksStubs.cs. -->
     <DefineConstants>$(DefineConstants);MANALENS_STEAMWORKS_NET</DefineConstants>
+    <!-- The name of Runtime/Manalens.asmdef: the core gives this assembly its internals (InternalsVisibleTo). -->
+    <AssemblyName>Manalens</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="UnityEngineStubs.cs" />
