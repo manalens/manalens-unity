@@ -203,6 +203,42 @@ namespace Manalens.Tests
         }
 
         [Fact]
+        public void AFailedQueueWriteKeepsAskingUntilTheEventIsOnDisk()
+        {
+            var (device, play) = AndroidDevice();
+            var client = Launch(device);
+            device.Transport.Manual = true;
+            device.Storage.FailWrites.Add(AnalyticsClient.QueueName);
+            play.Answer(InstallReferrer.Ok, Referrer);
+            client.Update();
+            Assert.NotEqual("sent", Done(device));
+            Assert.DoesNotContain(InstallReferrer.EventName, device.Storage.Blobs.GetValueOrDefault(AnalyticsClient.QueueName) ?? "");
+
+            // The next save of the queue writes it, and only then the state.
+            device.Storage.FailWrites.Remove(AnalyticsClient.QueueName);
+            client.OnQuit();
+            Assert.Contains(InstallReferrer.EventName, device.Storage.Blobs[AnalyticsClient.QueueName]);
+            Assert.Equal("sent", Done(device));
+        }
+
+        [Fact]
+        public void AQueueThatIsNeverWrittenAsksAgainAtTheNextLaunch()
+        {
+            var (device, play) = AndroidDevice();
+            var client = Launch(device);
+            device.Transport.Manual = true;
+            device.Storage.FailWrites.Add(AnalyticsClient.QueueName);
+            play.Answer(InstallReferrer.Ok, Referrer);
+            client.Update();
+            client.BeginShutdown();
+            Assert.NotEqual("sent", Done(device));
+
+            device.Storage.FailWrites.Remove(AnalyticsClient.QueueName);
+            Launch(device).Update();
+            Assert.Equal(2, play.Queries);
+        }
+
+        [Fact]
         public void BeforeSendSeesTheEvent()
         {
             var (device, play) = AndroidDevice();

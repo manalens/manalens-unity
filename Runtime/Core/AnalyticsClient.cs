@@ -197,6 +197,8 @@ namespace ManalensSdk
         /// <summary>The install referrer (P-3032): asked in this launch, and the answer that waits for Update().</summary>
         bool _referrerAsked;
         InstallReferrerResult _referrerResult;
+        // "sent", written to the state only once the queue with the event is on disk.
+        string _referrerDonePending;
 
         sealed class QueueEntry
         {
@@ -887,9 +889,17 @@ namespace ManalensSdk
             if (result.ResponseCode == InstallReferrer.Ok)
             {
                 Touch();
-                Enqueue(Build("track", InstallReferrer.EventName, Scalars(InstallReferrer.Properties(result)), -1));
-                SaveQueue(); // On disk at once, as the install signal.
-                _flushRequested = true;
+                // Set before Enqueue, which can save the queue itself. SaveQueue writes
+                // the state once the event is on disk, so a failed queue write asks
+                // Google Play again at the next launch instead of losing the install.
+                _referrerDonePending = done;
+                if (Enqueue(Build("track", InstallReferrer.EventName, Scalars(InstallReferrer.Properties(result)), -1)))
+                {
+                    SaveQueue(); // On disk at once, as the install signal.
+                    _flushRequested = true;
+                    return;
+                }
+                _referrerDonePending = null; // BeforeSend dropped it: the game chose not to send it.
             }
             else if (_options.Debug) _log.Info("Google Play install referrer not available (code " + result.ResponseCode.ToString(CultureInfo.InvariantCulture) + "); not asked again");
             _state.Set(InstallReferrer.StateKey, done);
@@ -1035,6 +1045,7 @@ namespace ManalensSdk
             _withdrawnThisRun = true;
             _identityActive = false;
             _referrerResult = null;
+            _referrerDonePending = null;
             _deferredIdentify = null;
             _deferredTraits = null;
             _heldTraits = null;
@@ -1620,15 +1631,23 @@ namespace ManalensSdk
         void SaveQueue()
         {
             if (!_queueDirty || !_identityActive) return;
-            if (_queue.Count == 0) _storage.Delete(QueueName);
+            bool saved;
+            if (_queue.Count == 0) saved = _storage.Delete(QueueName);
             else
             {
                 var sb = new StringBuilder();
                 foreach (var entry in _queue)
                     sb.Append(entry.At.ToString("R", CultureInfo.InvariantCulture)).Append('\t').Append(entry.MessageId).Append('\t').Append(entry.Json).Append('\n');
-                _storage.Write(QueueName, sb.ToString());
+                saved = _storage.Write(QueueName, sb.ToString());
             }
+            if (!saved) return; // Still dirty: the next tick tries again.
             _queueDirty = false;
+            if (_referrerDonePending != null)
+            {
+                _state.Set(InstallReferrer.StateKey, _referrerDonePending);
+                _referrerDonePending = null;
+                SaveState();
+            }
         }
 
         // Errors -------------------------------------------------------------
