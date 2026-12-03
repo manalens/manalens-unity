@@ -42,7 +42,7 @@ Findings:
 
 ## What we did not adopt (yet)
 
-- **Device events** (`clientDevice`, battery, RAM, GPU). The collector schema has no fields for them, and we send no hardware details (same as the Godot SDK).
+- **Device events** (`clientDevice`, battery). The hardware is in `context.screen` and `context.system` of every event instead (P-2893, P-3028); there is no separate device event and no battery or other live state.
 - **Heartbeat events** (`gameRunning`). Sessions already stay alive while the game has focus.
 - **A log handler wrapper** for exception objects (Sentry, PostHog). `logMessageReceivedThreaded` gives the type, message and stack, which is all the `error` event needs. `TrackError(Exception)` covers caught exceptions.
 - **UUIDv7 session IDs** (PostHog). UUIDv4, same as the other SDKs.

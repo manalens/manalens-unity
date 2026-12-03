@@ -129,12 +129,19 @@ namespace ManalensSdk
         /// </summary>
         internal Func<string> ReadStoreAppId;
         /// <summary>
-        /// The screen and system details (P-2893) for context.screen and
+        /// The screen and system details (P-2893, P-3028) for context.screen and
         /// context.system on every event. The engine layer reads them once, on
         /// the main thread, before Init() (Unity: Manalens.Init). The SDK checks
         /// the values in Init() and leaves out unknown ones. Null: none sent.
         /// </summary>
         public DeviceDetails DeviceDetails;
+        /// <summary>
+        /// The engine version for context.app.engine_version (Unity:
+        /// Application.unityVersion, for example 2022.3.18f1). The SDK reads it
+        /// once, in Init(). Sent only when it is 1 to 32 characters of
+        /// A-Z a-z 0-9 . _ + - and space (after a trim). Null: not sent.
+        /// </summary>
+        public string EngineVersion;
     }
 
     /// <summary>The kind of a captured engine log message.</summary>

@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Threading;
 using UnityEngine;
 using UnityEngine.Scripting;
@@ -113,8 +114,9 @@ namespace ManalensSdk
                 HangWatchdogThread = true,
                 // The Steam App ID (P-2905) when Steamworks.NET is in the build; the StoreAppId option wins.
                 ReadStoreAppId = SteamLink.Available ? SteamLink.ReadAppId : (Func<string>)null,
-                // Screen and system details (P-2893), read here on the main thread.
+                // Screen and system details (P-2893, P-3028), read here on the main thread.
                 DeviceDetails = ReadDeviceDetails(),
+                EngineVersion = Application.unityVersion,
             };
 #if UNITY_WEBGL && !UNITY_EDITOR
             IStorage storage = BrowserStorage.Create();
@@ -286,26 +288,48 @@ namespace ManalensSdk
         }
 
         /// <summary>
-        /// The screen and system details (P-2893) for context.screen and
-        /// context.system. Only a GPU model name and coarse values (the
-        /// major OS version, bands of processors and memory). Each value is
-        /// read on its own: one that throws stays unknown and is not sent.
-        /// Call on the main thread.
+        /// The screen and system details (P-2893, P-3028) for context.screen and
+        /// context.system: the exact values that Unity gives (sdks/SPEC.md
+        /// "Device details"). Device facts only: no SystemInfo.deviceUniqueIdentifier,
+        /// no advertising ID, no IDFV, no MAC address. Each value is read on its
+        /// own: one that throws stays unknown and is not sent. Call on the main thread.
         /// </summary>
         static DeviceDetails ReadDeviceDetails()
         {
             var details = new DeviceDetails();
+            var platform = Application.platform;
+            var web = platform == RuntimePlatform.WebGLPlayer;
             try
             {
                 var resolution = Screen.currentResolution;
                 details.ScreenWidth = resolution.width;
                 details.ScreenHeight = resolution.height;
+#if UNITY_2022_2_OR_NEWER
+                details.RefreshRate = resolution.refreshRateRatio.value;
+#else
+                details.RefreshRate = resolution.refreshRate;
+#endif
             }
             catch (Exception) { }
+            try { details.ScreenDpi = Screen.dpi; } catch (Exception) { }
             try { details.OsVersion = DeviceDetails.OsVersionFromUnity(SystemInfo.operatingSystem); } catch (Exception) { }
-            try { details.Gpu = SystemInfo.graphicsDeviceName; } catch (Exception) { }
+            try { details.Cpu = SystemInfo.processorType; } catch (Exception) { }
+            try
+            {
+                // A WebGL player is WebAssembly, whatever the runtime reports.
+                details.CpuArch = web ? "other" : DeviceDetails.CpuArchFromProcessArchitecture(RuntimeInformation.ProcessArchitecture.ToString());
+            }
+            catch (Exception) { }
             try { details.CpuCores = SystemInfo.processorCount; } catch (Exception) { }
-            try { details.MemoryGb = DeviceDetails.MemoryGbFromMb(SystemInfo.systemMemorySize); } catch (Exception) { }
+            try { details.MemoryMb = SystemInfo.systemMemorySize; } catch (Exception) { }
+            try { details.Gpu = SystemInfo.graphicsDeviceName; } catch (Exception) { }
+            try { details.VramMb = SystemInfo.graphicsMemorySize; } catch (Exception) { }
+            try { details.GraphicsApi = DeviceDetails.GraphicsApiFromUnity(SystemInfo.graphicsDeviceType.ToString(), web); } catch (Exception) { }
+            // Only on phones and tablets: on desktop Unity gives board names (System Product Name).
+            if (platform == RuntimePlatform.Android || platform == RuntimePlatform.IPhonePlayer)
+            {
+                try { details.DeviceModel = SystemInfo.deviceModel; } catch (Exception) { }
+            }
             return details;
         }
 

@@ -57,15 +57,25 @@ The SDK sends `game_open`, `session_start`, `session_end`, captured exceptions a
 
 **Store app ID (demo or full game).** Every event has `context.app.store_app_id`, the Steam App ID of the running build as text (for example `"1234560"`). A Steam demo has its own App ID, so Manalens can tell demo players from full game players. With Steamworks.NET (the define `MANALENS_STEAMWORKS_NET`, see [Verify Steam ownership](#verify-steam-ownership)) and a started Steam API, the SDK reads it with `SteamUtils.GetAppID()`: no code from your game. If your game calls `SteamAPI.Init()` after `Manalens.Init()`, the SDK reads again every 10 seconds, for about one minute; events before that have no key. The SDK reads only the App ID from Steam. To set it yourself, use `StoreAppId = "1234560"` in the options (or **Store App Id** in **Project Settings > Manalens**); your value wins. Only 1 to 10 digits are sent; another value is ignored with a warning. Without a value and without Steamworks.NET, there is no key.
 
-**Device details.** Every event has `context.screen` and `context.system`, read once in `Init()` on the main thread:
+**Device details.** Every event has `context.screen`, `context.system`, and `context.app.engine_version`, read once in `Init()` on the main thread. The values are the exact ones that Unity gives; Manalens derives bands and readable dimensions (for example resolution, GPU vendor, memory band) from them for filters and breakdowns, and keeps the exact values for SQL and crash triage.
 
 - `screen.width`, `screen.height`: the primary screen size in pixels (`Screen.currentResolution`).
-- `system.os_version`: the major OS version only, from `SystemInfo.operatingSystem`: `11` or `10` on Windows (a build of 22000 or more is `11`), `14` on macOS (`10.15` for macOS 10), `6.5` on Linux (the first two numbers of the kernel), `14` on Android, `17` on iOS. Not the OS build.
+- `screen.dpi`: `Screen.dpi`, rounded to an integer.
+- `screen.refresh_rate`: the refresh rate in Hz (`Screen.currentResolution.refreshRateRatio`; `refreshRate` before Unity 2022.2), with at most two decimals, for example `59.94`.
+- `system.os_version`: the numeric OS version from `SystemInfo.operatingSystem`, without the OS name: `10.0.22631` on Windows (major.minor.build; Manalens shows a build of 22000 or more as Windows 11), `14.5.0` on macOS, the kernel version on Linux without its suffix (`6.5`), `14` on Android, `17.5.1` on iOS.
+- `system.cpu`: the CPU model name (`SystemInfo.processorType`, at most 128 characters).
+- `system.cpu_arch`: `x64`, `x86`, `arm64`, `arm`, or `other` (`RuntimeInformation.ProcessArchitecture`; `other` in a WebGL player).
+- `system.cpu_cores`: the number of logical processors (`SystemInfo.processorCount`).
+- `system.memory_mb`: physical memory in MB (`SystemInfo.systemMemorySize`).
 - `system.gpu`: the GPU model name (`SystemInfo.graphicsDeviceName`, at most 128 characters). Not sent without graphics (`Null Device`).
-- `system.cpu_cores`: the band of logical processors (`SystemInfo.processorCount`): `1` (under 4), `4`, `6`, `8`, `12`, or `16` (16 or more). The SDK sends the largest band that is not more than the count, so 13 processors send `12`.
-- `system.memory_gb`: the band of physical memory (`SystemInfo.systemMemorySize`, rounded to the nearest GB): `1` (under 4 GB), `4`, `8`, `12`, `16`, `24`, `32`, or `64` (64 GB or more). The SDK sends the largest band that is not more than the memory, so 23 GB sends `16`. Memory that rounds to 0 GB is not sent.
+- `system.vram_mb`: video memory in MB (`SystemInfo.graphicsMemorySize`).
+- `system.graphics_api`: `SystemInfo.graphicsDeviceType` as `d3d11`, `d3d12`, `vulkan`, `metal`, `opengl` (OpenGL Core), `opengles`, `webgpu`, or `other`. A WebGL player sends `webgl2` (`webgl` for WebGL 1). Not sent without graphics.
+- `system.device_model`: the device model on Android and iOS only (`SystemInfo.deviceModel`, for example `iPhone15,2` or `Pixel 8`). On desktop Unity gives board names, so it is not sent.
+- `app.engine_version`: `Application.unityVersion`, for example `2022.3.18f1`.
 
-Privacy: the values are coarse on purpose, so they cannot help to fingerprint a player. The SDK sends no CPU name, no exact core count, no exact memory, no OS build, no serial numbers, no device IDs (`SystemInfo.deviceUniqueIdentifier` is not read), no driver versions, and no MAC addresses. Manalens uses the values as dimensions (for example resolution, GPU, and memory band), never to identify a player. A value that Unity does not give is not sent, and an empty object is not sent. A custom engine layer gives `AppEnvironment.DeviceDetails`.
+Unity gives no GPU driver version, so the SDK sends no `system.gpu_driver`. A value that Unity does not give (an empty string, 0, a throw, a value outside the collector's range) is not sent, and an empty object is not sent. In text values, control characters become spaces, and the value is trimmed and cut to its length. `BeforeSend` sees the values but cannot change `screen`, `system`, or `app`. A custom engine layer gives `AppEnvironment.DeviceDetails` and `AppEnvironment.EngineVersion`.
+
+Privacy: the values are device facts only. The SDK sends no serial numbers, no device or hardware IDs (`SystemInfo.deviceUniqueIdentifier` is not read), no IDFV or Android ID, no advertising IDs, and no MAC addresses, and Manalens never joins the values into an ID. The persistent anonymous ID of the install already identifies an install, so the exact hardware adds little. There is no option to turn the details off.
 
 The `Basic` sample (Package Manager > Manalens > Samples) has a scene with buttons that send an event and an error.
 

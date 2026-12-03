@@ -158,7 +158,8 @@ namespace ManalensSdk
         int _batchLimit = int.MaxValue;
         string _appVersion = "", _build = "", _storefront = "", _platform = "other", _url = "";
         string _device; // context.app.device (steam_deck), or null: not sent.
-        // context.screen and context.system (P-2893), read once in Init(). Null: not sent.
+        string _engineVersion; // context.app.engine_version (P-3028), or null: not sent.
+        // context.screen and context.system (P-2893, P-3028), read once in Init(). Null: not sent.
         List<KeyValuePair<string, object>> _screen, _system;
         string _storeAppId = ""; // context.app.store_app_id: the option, or the store API's value. "": not sent.
         int _storeAppIdReads; // AppEnvironment.ReadStoreAppId calls left in this launch
@@ -308,6 +309,7 @@ namespace ManalensSdk
                 else if (platform != "")
                     _platform = platform;
                 _device = Platforms.DetectDevice(_env.GetEnvironmentVariable);
+                _engineVersion = DeviceDetails.EngineVersion(_env.EngineVersion);
                 _screen = _env.DeviceDetails?.ScreenValues();
                 _system = _env.DeviceDetails?.SystemValues();
                 _storeAppId = (_options.StoreAppId ?? "").Trim();
@@ -1073,6 +1075,7 @@ namespace ManalensSdk
                 new KeyValuePair<string, object>("platform", _platform),
                 new KeyValuePair<string, object>("engine", Engine),
             };
+            if (_engineVersion != null) app.Add(new KeyValuePair<string, object>("engine_version", _engineVersion));
             if (_appVersion != "") app.Add(new KeyValuePair<string, object>("app_version", _appVersion));
             if (_build != "") app.Add(new KeyValuePair<string, object>("build", _build));
             if (_storefront != "") app.Add(new KeyValuePair<string, object>("storefront", _storefront));
