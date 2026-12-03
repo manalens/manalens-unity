@@ -43,11 +43,11 @@ Findings:
 
 ## What we did not adopt (yet)
 
-- **Device events** (`clientDevice`, battery, RAM, GPU). The collector schema has no fields for them, and we send no hardware details (same as the Godot SDK).
+- **Device events** (`clientDevice`, battery). The hardware is in `context.screen` and `context.system` of every event instead (P-2893, P-3028); there is no separate device event and no battery or other live state.
 - **Heartbeat events** (`gameRunning`). Sessions already stay alive while the game has focus.
 - **A log handler wrapper** for exception objects (Sentry, PostHog). `logMessageReceivedThreaded` gives the type, message and stack, which is all the `error` event needs. `TrackError(Exception)` covers caught exceptions.
 - **UUIDv7 session IDs** (PostHog). UUIDv4, same as the other SDKs.
 
 ## Not verified
 
-The Unity layer (`Runtime/Unity`) compiles against UnityEngine stand-ins (`Tests~/UnityStubs`), but it has not run in the Unity Editor or on a device. Check in a real project before publishing: Package Manager import from the git URL, `Init` in Play mode, focus and pause events on Android and iOS, the quit delay in a Windows and a macOS player, WebGL PlayerPrefs storage, IL2CPP stripping.
+The Unity layer (`Runtime/Unity`) compiles against UnityEngine stand-ins (`Tests~/UnityStubs`), but it has not run in the Unity Editor or on a device. Check in a real project before publishing: Package Manager import from the git URL, `Init` in Play mode, focus and pause events on Android and iOS, the quit delay in a Windows and a macOS player, WebGL PlayerPrefs storage, IL2CPP stripping, the Play install referrer on an Android device (with and without EDM4U, with Minify on), and the device details of each platform.
