@@ -117,6 +117,8 @@ namespace ManalensSdk
                 // Screen and system details (P-2893, P-3028), read here on the main thread.
                 DeviceDetails = ReadDeviceDetails(),
                 EngineVersion = Application.unityVersion,
+                // The Google Play install referrer (P-3032), in Android players only.
+                InstallReferrer = AndroidInstallReferrer.ForThisPlayer(Log),
             };
 #if UNITY_WEBGL && !UNITY_EDITOR
             IStorage storage = BrowserStorage.Create();

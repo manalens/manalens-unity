@@ -142,6 +142,13 @@ namespace ManalensSdk
         /// A-Z a-z 0-9 . _ + - and space (after a trim). Null: not sent.
         /// </summary>
         public string EngineVersion;
+        /// <summary>
+        /// The Google Play Install Referrer API (P-3032). The Unity layer gives
+        /// it in Android players only. The SDK asks once per launch, after
+        /// consent, until an answer ends the asking (sdks/SPEC.md "Android
+        /// install referrer"). Null: never asked.
+        /// </summary>
+        public IInstallReferrerSource InstallReferrer;
     }
 
     /// <summary>The kind of a captured engine log message.</summary>

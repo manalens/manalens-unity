@@ -49,4 +49,4 @@ Findings:
 
 ## Not verified
 
-The Unity layer (`Runtime/Unity`) compiles against UnityEngine stand-ins (`Tests~/UnityStubs`), but it has not run in the Unity Editor or on a device. Check in a real project before publishing: Package Manager import from the git URL, `Init` in Play mode, focus and pause events on Android and iOS, the quit delay in a Windows and a macOS player, WebGL PlayerPrefs storage, IL2CPP stripping.
+The Unity layer (`Runtime/Unity`) compiles against UnityEngine stand-ins (`Tests~/UnityStubs`), but it has not run in the Unity Editor or on a device. Check in a real project before publishing: Package Manager import from the git URL, `Init` in Play mode, focus and pause events on Android and iOS, the quit delay in a Windows and a macOS player, WebGL PlayerPrefs storage, IL2CPP stripping, the Play install referrer on an Android device (with and without EDM4U, with Minify on), and the device details of each platform.

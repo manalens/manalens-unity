@@ -136,6 +136,8 @@ namespace Manalens.Tests
         /// read), so the fixtures do not depend on the test machine. Null: none.
         /// </summary>
         public DeviceDetails DeviceDetails = FixedDeviceDetails();
+        /// <summary>The Google Play Install Referrer API of this device (P-3032). Null: none (not Android).</summary>
+        public IInstallReferrerSource InstallReferrer;
         /// <summary>AppEnvironment.EngineVersion: the fixed Unity test value of the spec.</summary>
         public string EngineVersion = FixedEngineVersion;
         public const string FixedEngineVersion = "2022.3.18f1";
@@ -169,7 +171,7 @@ namespace Manalens.Tests
         {
             Transport = new FakeTransport();
             Log = new ListLog();
-            var client = new AnalyticsClient(options ?? Options(), new AppEnvironment { Platform = platform, Locale = "en_US", DefaultAppVersion = "1.4.0", UtcOffsetMinutes = UtcOffsetMinutes, IsServerBuild = ServerBuild, CrashFiles = CrashFiles, GetEnvironmentVariable = name => EnvironmentVariables.TryGetValue(name, out var value) ? value : null, ReadStoreAppId = ReadStoreAppId, DeviceDetails = DeviceDetails, EngineVersion = EngineVersion }, Storage, OnlyITransport ? new OnlyITransport(Transport) : (ITransport)Transport, Clock, Log)
+            var client = new AnalyticsClient(options ?? Options(), new AppEnvironment { Platform = platform, Locale = "en_US", DefaultAppVersion = "1.4.0", UtcOffsetMinutes = UtcOffsetMinutes, IsServerBuild = ServerBuild, CrashFiles = CrashFiles, GetEnvironmentVariable = name => EnvironmentVariables.TryGetValue(name, out var value) ? value : null, ReadStoreAppId = ReadStoreAppId, DeviceDetails = DeviceDetails, EngineVersion = EngineVersion, InstallReferrer = InstallReferrer }, Storage, OnlyITransport ? new OnlyITransport(Transport) : (ITransport)Transport, Clock, Log)
             {
                 Random = () => 0.5,
             };
@@ -196,5 +198,23 @@ namespace Manalens.Tests
             Files.Add(new CrashFile { Path = path, ModifiedUnixSeconds = modified, Source = source, ReadTail = max => { Reads++; return text.Length > max ? text.Substring(text.Length - max) : text; } });
 
         public IEnumerable<CrashFile> Candidates() => Files;
+    }
+
+    /// <summary>The Google Play Install Referrer API in memory: counts the queries and answers when the test says so.</summary>
+    sealed class FakeInstallReferrer : IInstallReferrerSource
+    {
+        public int Queries;
+        public bool Throw;
+        public Action<InstallReferrerResult> Pending;
+
+        public void Query(Action<InstallReferrerResult> done)
+        {
+            Queries++;
+            if (Throw) throw new InvalidOperationException("java.lang.ClassNotFoundException: com.android.installreferrer.api.InstallReferrerClient");
+            Pending = done;
+        }
+
+        public void Answer(int code, string referrer = null, long clickSeconds = 0, long beginSeconds = 0) =>
+            Pending(new InstallReferrerResult { ResponseCode = code, Referrer = referrer, ReferrerClickSeconds = clickSeconds, InstallBeginSeconds = beginSeconds });
     }
 }

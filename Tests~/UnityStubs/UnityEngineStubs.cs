@@ -70,6 +70,27 @@ namespace UnityEngine
         public static string deviceModel => "";
     }
 
+    public class AndroidJavaObject : IDisposable
+    {
+        public AndroidJavaObject(string className, params object[] args) { }
+        public void Call(string methodName, params object[] args) { }
+        public ReturnType Call<ReturnType>(string methodName, params object[] args) => default;
+        public ReturnType CallStatic<ReturnType>(string methodName, params object[] args) => default;
+        public FieldType GetStatic<FieldType>(string fieldName) => default;
+        public void Dispose() { }
+    }
+
+    public class AndroidJavaClass : AndroidJavaObject
+    {
+        public AndroidJavaClass(string className) : base(className) { }
+    }
+
+    public class AndroidJavaProxy
+    {
+        public AndroidJavaProxy(string javaInterface) { }
+        public virtual AndroidJavaObject Invoke(string methodName, object[] args) => null;
+    }
+
     public static class Debug
     {
         public static void Log(object message) { }

@@ -1,6 +1,6 @@
 # Manalens for Unity
 
-Game analytics for Unity 2021.3 or later: sessions, launches, game events, errors and crashes. The SDK sends [app events](https://docs.manalens.dev/sdks/app-events) to `POST {endpoint}/v0/events` with your project's publishable key. It has no dependencies and works on Windows, macOS, Linux, Android, iOS and WebGL.
+Game analytics for Unity 2021.3 or later: sessions, launches, game events, errors and crashes. The SDK sends [app events](https://docs.manalens.dev/sdks/app-events) to `POST {endpoint}/v0/events` with your project's publishable key. It has no dependencies (on Android it uses the Google Play Install Referrer library, see [Android install referrer](#android-install-referrer)) and works on Windows, macOS, Linux, Android, iOS and WebGL.
 
 Full guide: [docs.manalens.dev/sdks/unity](https://docs.manalens.dev/sdks/unity).
 
@@ -79,6 +79,29 @@ Privacy: the values are device facts only. The SDK sends no serial numbers, no d
 
 The `Basic` sample (Package Manager > Manalens > Samples) has a scene with buttons that send an event and an error.
 
+## Android install referrer
+
+In Android players, the SDK asks Google Play once per install for the [install referrer](https://developer.android.com/google/play/installreferrer) and sends one `install_referrer` event with:
+
+- `referrer`: the Play install referrer string (at most 1024 characters), for example `utm_source=google-play&utm_medium=organic`. Manalens reads `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, and `gclid` from it.
+- `referrer_click_s`: `referrerClickTimestampSeconds`, when it is not 0.
+- `install_begin_s`: `installBeginTimestampSeconds`, when it is not 0.
+
+The SDK asks at `Init()` (or at `SetConsent(true)` in consent mode; never before consent), only when `Storefront` is `play` or not set. The answer comes later; the event goes out when it arrives. After an answer `OK`, the SDK remembers in its state file that the event was sent. After `FEATURE_NOT_SUPPORTED` or `DEVELOPER_ERROR` it remembers to never ask again. After `SERVICE_UNAVAILABLE`, `SERVICE_DISCONNECTED`, another code, or no answer, it asks again at the next launch. No advertising ID, no extra permission, no prompt.
+
+The SDK needs the Gradle dependency `com.android.installreferrer:installreferrer:2.2`:
+
+- With the [External Dependency Manager for Unity](https://github.com/googlesamples/unity-jar-resolver) (EDM4U), nothing to do: the package declares it in `Editor/ManalensDependencies.xml`. Run **Assets > External Dependency Manager > Android Resolver > Resolve** if your project does not resolve on build.
+- Without EDM4U, turn on **Player Settings > Android > Publishing Settings > Custom Main Gradle Template** and add the line to the `dependencies` block of `Assets/Plugins/Android/mainTemplate.gradle`:
+
+  ```gradle
+  implementation 'com.android.installreferrer:installreferrer:2.2'
+  ```
+
+- With **Minify** (R8 or ProGuard) on, keep the library's classes, which the SDK calls through JNI: add `-keep class com.android.installreferrer.** { *; }` to `Assets/Plugins/Android/proguard-user.txt` (**Custom Proguard File**).
+
+Without the dependency, the SDK logs one warning per launch and sends no `install_referrer` event; everything else works. Any error of the Android call is logged once and does not stop the game. The Android code has not run on a device in this package's tests (the rules run in the .NET tests with a fake): check an internal test track build before you rely on it.
+
 ## Traits
 
 `Manalens.Traits()` sets traits on this player. It needs no player ID: before `Identify()`, the traits belong to this install's anonymous ID; after it, to the player. A `null` value clears a trait.
@@ -143,7 +166,8 @@ itch.io serves HTML5 builds from `html.itch.zone` and `html-classic.itch.zone`. 
 ## Layout
 
 - `Runtime/Core`: the engine-independent SDK (no UnityEngine reference): envelopes, identity, sessions, queue, retries, consent, errors.
-- `Runtime/Unity`: the Unity layer: the `Manalens` static API, a hidden MonoBehaviour (Update, focus, pause, quit, log capture), UnityWebRequest, and the WebGL storage (`localStorage` through `WebGL/ManalensStorage.jslib`, else PlayerPrefs).
+- `Runtime/Unity`: the Unity layer: the `Manalens` static API, a hidden MonoBehaviour (Update, focus, pause, quit, log capture), UnityWebRequest, and the WebGL storage (`localStorage` through `WebGL/ManalensStorage.jslib`, else PlayerPrefs). `AndroidInstallReferrer.cs` is the JNI glue for the Play install referrer.
+- `Editor`: the **Project Settings > Manalens** page, and `ManalensDependencies.xml` (the Android dependency for EDM4U).
 - `Samples~/Basic`: a bootstrap component.
 - `Tests~`: .NET projects that build and test the core outside Unity (`dotnet test`), fixtures and a local end-to-end runner. Unity does not import folders that end in `~`.
 - `.github/workflows`: CI (`ci.yml`) runs `dotnet test 'Tests~/Manalens.Core.Tests'`, the Unity layer compile check (`Tests~/UnityStubs`), and the `.meta` check on each pull request. `release.yml` makes a release from a `v*` tag.

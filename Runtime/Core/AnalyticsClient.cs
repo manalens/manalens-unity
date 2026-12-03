@@ -194,6 +194,9 @@ namespace ManalensSdk
         int _logOverflow;
         /// <summary>Hang detection (P-2833); null when off.</summary>
         HangWatchdog _hang;
+        /// <summary>The install referrer (P-3032): asked in this launch, and the answer that waits for Update().</summary>
+        bool _referrerAsked;
+        InstallReferrerResult _referrerResult;
 
         sealed class QueueEntry
         {
@@ -579,6 +582,7 @@ namespace ManalensSdk
                 var hang = _hang?.Beat(_identityActive && _focused, _sessionId);
                 if (hang != null) RecordRecoveredHang(hang);
                 DrainLogs();
+                if (_referrerResult != null) HandleInstallReferrer();
                 var now = Now();
                 if (_storeAppIdReads > 0 && now >= _nextStoreAppIdAt) ReadStoreAppId();
                 if (now >= _nextTickAt)
@@ -819,6 +823,63 @@ namespace ManalensSdk
                 SendTraits(held);
             }
             _flushRequested = true;
+            AskInstallReferrer();
+        }
+
+        /// <summary>
+        /// Asks Google Play for the install referrer (sdks/SPEC.md "Android
+        /// install referrer"): once per launch, only after consent (this runs
+        /// from StartIdentity), on Android from the Play Store, until an answer
+        /// ends the asking. The answer arrives on any thread and waits for
+        /// Update().
+        /// </summary>
+        void AskInstallReferrer()
+        {
+            var source = _env.InstallReferrer;
+            if (source == null || _referrerAsked || _serverQuiet) return;
+            if (!InstallReferrer.ShouldAsk(_platform, _storefront, _state.Get(InstallReferrer.StateKey))) return;
+            _referrerAsked = true;
+            var answered = 0;
+            try
+            {
+                source.Query(result =>
+                {
+                    if (System.Threading.Interlocked.Exchange(ref answered, 1) != 0) return; // One answer per query.
+                    lock (_gate) _referrerResult = result ?? new InstallReferrerResult { ResponseCode = InstallReferrer.ServiceUnavailable };
+                });
+            }
+            catch (Exception e)
+            {
+                _log.Warning("could not ask Google Play for the install referrer (" + e.Message + "); trying again at the next launch");
+            }
+        }
+
+        /// <summary>
+        /// Ok: sends install_referrer and remembers it. FeatureNotSupported and
+        /// DeveloperError: remembers to never ask again. Other codes: asks again
+        /// at the next launch. After a consent withdrawal the answer is dropped.
+        /// </summary>
+        void HandleInstallReferrer()
+        {
+            var result = _referrerResult;
+            _referrerResult = null;
+            if (!_identityActive) return;
+            var done = InstallReferrer.DoneState(result.ResponseCode);
+            if (done == null)
+            {
+                if (_options.Debug) _log.Info("Google Play gave no install referrer (code " + result.ResponseCode.ToString(CultureInfo.InvariantCulture) + "); trying again at the next launch");
+                return;
+            }
+            if (result.ResponseCode == InstallReferrer.Ok)
+            {
+                Touch();
+                Enqueue(Build("track", InstallReferrer.EventName, Scalars(InstallReferrer.Properties(result)), -1));
+                SaveQueue(); // On disk at once, as the install signal.
+                _flushRequested = true;
+            }
+            else if (_options.Debug) _log.Info("Google Play install referrer not available (code " + result.ResponseCode.ToString(CultureInfo.InvariantCulture) + "); not asked again");
+            _state.Set(InstallReferrer.StateKey, done);
+            SaveState();
         }
 
         void StartSession(double at)
@@ -959,6 +1020,7 @@ namespace ManalensSdk
             }
             _withdrawnThisRun = true;
             _identityActive = false;
+            _referrerResult = null;
             _deferredIdentify = null;
             _deferredTraits = null;
             _heldTraits = null;
