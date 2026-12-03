@@ -251,7 +251,7 @@ namespace ManalensSdk
 
         /// <summary>
         /// Makes a link to your website that keeps this player (it adds the handoff
-        /// parameter <c>mn_handoff</c>):
+        /// parameter <c>mana_handoff</c>):
         /// <c>Application.OpenURL(Manalens.GetHandoffUrl("https://example.com/wiki"));</c>
         /// The value holds the current time and the link works for 10 minutes, so call it
         /// when the player clicks. Before consent (or before Init) the URL is returned unchanged.

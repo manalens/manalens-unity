@@ -535,9 +535,9 @@ namespace Manalens.Tests
             var device = new Device();
             var client = device.Launch();
             var id = client.AnonymousId;
-            Assert.Equal($"https://example.com/wiki?mn_handoff={id}.1800000000", client.GetHandoffUrl("https://example.com/wiki"));
-            Assert.Equal($"https://example.com/wiki?a=1&mn_handoff={id}.1800000000#top", client.GetHandoffUrl("https://example.com/wiki?a=1#top"));
-            Assert.Equal($"https://example.com/?mn_handoff={id}.1800000000", client.GetHandoffUrl("https://example.com/?"));
+            Assert.Equal($"https://example.com/wiki?mana_handoff={id}.1800000000", client.GetHandoffUrl("https://example.com/wiki"));
+            Assert.Equal($"https://example.com/wiki?a=1&mana_handoff={id}.1800000000#top", client.GetHandoffUrl("https://example.com/wiki?a=1#top"));
+            Assert.Equal($"https://example.com/?mana_handoff={id}.1800000000", client.GetHandoffUrl("https://example.com/?"));
         }
     }
 
