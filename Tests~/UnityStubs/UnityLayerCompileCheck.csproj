@@ -10,7 +10,8 @@
     <!-- CS0067: stub events that are never raised. -->
     <NoWarn>CS0067</NoWarn>
     <!-- Also compile the Steamworks.NET helper (SteamLink.cs) against SteamworksStubs.cs. -->
-    <DefineConstants>$(DefineConstants);MANALENS_STEAMWORKS_NET</DefineConstants>
+    <!-- UNITY_2022_2_OR_NEWER: compile the code path of current Unity versions (Screen.currentResolution.refreshRateRatio). -->
+    <DefineConstants>$(DefineConstants);MANALENS_STEAMWORKS_NET;UNITY_2022_2_OR_NEWER</DefineConstants>
     <!-- The name of Runtime/Manalens.asmdef: the core gives this assembly its internals (InternalsVisibleTo). -->
     <AssemblyName>Manalens</AssemblyName>
   </PropertyGroup>

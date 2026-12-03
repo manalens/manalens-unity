@@ -130,20 +130,33 @@ namespace Manalens.Tests
         /// <summary>The store API of this device (AppEnvironment.ReadStoreAppId). Null: none.</summary>
         public Func<string> ReadStoreAppId;
         /// <summary>
-        /// The screen and system details of this device (P-2893). The fixed
-        /// values of sdks/SPEC.md "Device details" by default, so the fixtures
-        /// do not depend on the test machine. Null: none.
+        /// The screen and system details of this device (P-2893, P-3028). The
+        /// fixed values of sdks/SPEC.md "Device details" "Rules" by default
+        /// (the same full set in every SDK, also gpu_driver, which Unity cannot
+        /// read), so the fixtures do not depend on the test machine. Null: none.
         /// </summary>
         public DeviceDetails DeviceDetails = FixedDeviceDetails();
+        /// <summary>The Google Play Install Referrer API of this device (P-3032). Null: none (not Android).</summary>
+        public IInstallReferrerSource InstallReferrer;
+        /// <summary>AppEnvironment.EngineVersion: the fixed Unity test value of the spec.</summary>
+        public string EngineVersion = FixedEngineVersion;
+        public const string FixedEngineVersion = "2022.3.18f1";
 
         public static DeviceDetails FixedDeviceDetails() => new DeviceDetails
         {
             ScreenWidth = 1920,
             ScreenHeight = 1080,
-            OsVersion = "11",
+            ScreenDpi = 96,
+            RefreshRate = 144,
+            OsVersion = "10.0.22631",
+            Cpu = "AMD Ryzen 7 5800X 8-Core Processor",
+            CpuArch = "x64",
+            CpuCores = 16,
+            MemoryMb = 32768,
             Gpu = "NVIDIA GeForce RTX 3060",
-            CpuCores = 12,
-            MemoryGb = 16,
+            GpuDriver = "560.94",
+            VramMb = 12288,
+            GraphicsApi = "d3d12",
         };
 
         public static ManalensOptions Options(Action<ManalensOptions> change = null)
@@ -158,7 +171,7 @@ namespace Manalens.Tests
         {
             Transport = new FakeTransport();
             Log = new ListLog();
-            var client = new AnalyticsClient(options ?? Options(), new AppEnvironment { Platform = platform, Locale = "en_US", DefaultAppVersion = "1.4.0", UtcOffsetMinutes = UtcOffsetMinutes, IsServerBuild = ServerBuild, CrashFiles = CrashFiles, GetEnvironmentVariable = name => EnvironmentVariables.TryGetValue(name, out var value) ? value : null, ReadStoreAppId = ReadStoreAppId, DeviceDetails = DeviceDetails }, Storage, OnlyITransport ? new OnlyITransport(Transport) : (ITransport)Transport, Clock, Log)
+            var client = new AnalyticsClient(options ?? Options(), new AppEnvironment { Platform = platform, Locale = "en_US", DefaultAppVersion = "1.4.0", UtcOffsetMinutes = UtcOffsetMinutes, IsServerBuild = ServerBuild, CrashFiles = CrashFiles, GetEnvironmentVariable = name => EnvironmentVariables.TryGetValue(name, out var value) ? value : null, ReadStoreAppId = ReadStoreAppId, DeviceDetails = DeviceDetails, EngineVersion = EngineVersion, InstallReferrer = InstallReferrer }, Storage, OnlyITransport ? new OnlyITransport(Transport) : (ITransport)Transport, Clock, Log)
             {
                 Random = () => 0.5,
             };
@@ -185,5 +198,23 @@ namespace Manalens.Tests
             Files.Add(new CrashFile { Path = path, ModifiedUnixSeconds = modified, Source = source, ReadTail = max => { Reads++; return text.Length > max ? text.Substring(text.Length - max) : text; } });
 
         public IEnumerable<CrashFile> Candidates() => Files;
+    }
+
+    /// <summary>The Google Play Install Referrer API in memory: counts the queries and answers when the test says so.</summary>
+    sealed class FakeInstallReferrer : IInstallReferrerSource
+    {
+        public int Queries;
+        public bool Throw;
+        public Action<InstallReferrerResult> Pending;
+
+        public void Query(Action<InstallReferrerResult> done)
+        {
+            Queries++;
+            if (Throw) throw new InvalidOperationException("java.lang.ClassNotFoundException: com.android.installreferrer.api.InstallReferrerClient");
+            Pending = done;
+        }
+
+        public void Answer(int code, string referrer = null, long clickSeconds = 0, long beginSeconds = 0) =>
+            Pending(new InstallReferrerResult { ResponseCode = code, Referrer = referrer, ReferrerClickSeconds = clickSeconds, InstallBeginSeconds = beginSeconds });
     }
 }

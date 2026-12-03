@@ -22,6 +22,7 @@ namespace UnityEngine
         public static event Action quitting;
         public static RuntimePlatform platform => RuntimePlatform.WindowsPlayer;
         public static string version => "1.0";
+        public static string unityVersion => "2022.3.18f1";
         public static string persistentDataPath => "";
         public static string consoleLogPath => "";
         public static string companyName => "";
@@ -35,23 +36,59 @@ namespace UnityEngine
         internal static void Touch() { logMessageReceivedThreaded?.Invoke("", "", LogType.Log); wantsToQuit?.Invoke(); quitting?.Invoke(); }
     }
 
+    public struct RefreshRate
+    {
+        public uint numerator;
+        public uint denominator;
+        public double value => denominator == 0 ? 0 : (double)numerator / denominator;
+    }
+
     public struct Resolution
     {
         public int width { get; set; }
         public int height { get; set; }
+        public RefreshRate refreshRateRatio { get; set; }
+        [Obsolete("Resolution.refreshRate is obsolete. Use refreshRateRatio instead.")]
+        public int refreshRate { get; set; }
     }
 
     public static class Screen
     {
         public static Resolution currentResolution => default;
+        public static float dpi => 0f;
     }
 
     public static class SystemInfo
     {
         public static string operatingSystem => "";
-        public static string graphicsDeviceName => "";
+        public static string processorType => "";
         public static int processorCount => 0;
         public static int systemMemorySize => 0;
+        public static string graphicsDeviceName => "";
+        public static int graphicsMemorySize => 0;
+        public static UnityEngine.Rendering.GraphicsDeviceType graphicsDeviceType => UnityEngine.Rendering.GraphicsDeviceType.Null;
+        public static string deviceModel => "";
+    }
+
+    public class AndroidJavaObject : IDisposable
+    {
+        public AndroidJavaObject(string className, params object[] args) { }
+        public void Call(string methodName, params object[] args) { }
+        public ReturnType Call<ReturnType>(string methodName, params object[] args) => default;
+        public ReturnType CallStatic<ReturnType>(string methodName, params object[] args) => default;
+        public FieldType GetStatic<FieldType>(string fieldName) => default;
+        public void Dispose() { }
+    }
+
+    public class AndroidJavaClass : AndroidJavaObject
+    {
+        public AndroidJavaClass(string className) : base(className) { }
+    }
+
+    public class AndroidJavaProxy
+    {
+        public AndroidJavaProxy(string javaInterface) { }
+        public virtual AndroidJavaObject Invoke(string methodName, object[] args) => null;
     }
 
     public static class Debug
@@ -156,6 +193,11 @@ namespace UnityEngine
     {
         public MinAttribute(float min) { }
     }
+}
+
+namespace UnityEngine.Rendering
+{
+    public enum GraphicsDeviceType { OpenGL2 = 0, Direct3D9 = 1, Direct3D11 = 2, Null = 4, OpenGLES2 = 8, OpenGLES3 = 11, Metal = 16, OpenGLCore = 17, Direct3D12 = 18, Vulkan = 21, Switch = 22, XboxOneD3D12 = 23, GameCoreXboxOne = 24, GameCoreXboxSeries = 25, PlayStation5 = 26, PlayStation5NGGC = 27, WebGPU = 28 }
 }
 
 namespace UnityEngine.Scripting
