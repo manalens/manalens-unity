@@ -114,6 +114,18 @@ Manalens.Traits(new Dictionary<string, object> { ["level"] = 3, ["difficulty"] =
 - The protected traits `email`, `itch_user_id`, `stripe_customer_id` and `paddle_customer_id` are not sent (one warning). Only a server with the secret key can set them.
 - Like `Identify()`, it waits for consent. Calls before consent are merged and sent then.
 
+## Cross-domain tracking
+
+Open your website from the game: `GetCrossDomainUrl(url)` adds `mn_aid=<anonymous ID>`. The web SDK on your website links the browser to this game install (an `alias` event), so reports count one player.
+
+```csharp
+Application.OpenURL(Manalens.GetCrossDomainUrl("https://example.com/wiki"));
+// https://example.com/wiki?mn_aid=<anonymous ID>
+```
+
+- The query and the fragment stay. A `mn_aid` that is already in the URL is replaced.
+- Before consent, before `Init()`, or after `SetConsent(false)`, the URL is returned unchanged. After `Reset()`, the URL has the new anonymous ID.
+
 ## Verify Steam ownership
 
 `Manalens.LinkSteam()` links the Steam account that runs the game to this install. Manalens checks a Steam ticket with Steam and reads which of your apps the account owns. The player does not sign in. See [Steam ownership](https://docs.manalens.dev/features/steam-ownership) and the [Link API](https://docs.manalens.dev/api/link).

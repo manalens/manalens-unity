@@ -47,8 +47,8 @@ namespace ManalensSdk
         public const double MaxBackoffSeconds = 300;
         /// <summary>The longest wait that a Retry-After header can ask for (1 hour).</summary>
         public const double MaxRetryAfterSeconds = 3600;
-        /// <summary>Identity handoff: the URL parameter that the web SDK reads.</summary>
-        public const string HandoffParam = "mana_handoff";
+        /// <summary>Cross-domain tracking: the URL parameter with the anonymous ID that the web SDK reads.</summary>
+        public const string CrossDomainParam = "mn_aid";
         /// <summary>The values of ManalensOptions.Platform (the collector platforms).</summary>
         public static readonly string[] PlatformValues = { "windows", "macos", "linux", "web", "android", "ios", "ps5", "xbox_series", "xbox_one", "switch", "switch2", "other" };
         public static readonly string[] Storefronts = { "steam", "itch", "epic", "gog", "app_store", "play", "psn", "xbox", "nintendo", "other" };
@@ -688,13 +688,13 @@ namespace ManalensSdk
         }
 
         /// <summary>
-        /// Makes a link to your website that keeps this player: adds this install's handoff
-        /// parameter (mana_handoff=&lt;anonymous ID&gt;.&lt;unix seconds&gt;) to the URL.
-        /// The value holds the current time and the link works for 10 minutes, so call it
-        /// when the player clicks. Before consent (or before Init, or without an anonymous ID)
-        /// the URL is returned unchanged.
+        /// Cross-domain tracking. Makes a link to your website that keeps this player: adds
+        /// mn_aid=&lt;anonymous ID&gt; to the URL. The web SDK on your website links the
+        /// browser to this game install (an alias event), so reports count one player.
+        /// The query and the fragment stay. A mn_aid that is already in the URL is replaced.
+        /// Before consent (or before Init, or without an anonymous ID) the URL is returned unchanged.
         /// </summary>
-        public string GetHandoffUrl(string url)
+        public string GetCrossDomainUrl(string url)
         {
             lock (_gate)
             {
@@ -706,10 +706,24 @@ namespace ManalensSdk
                     fragment = url.Substring(hashAt);
                     url = url.Substring(0, hashAt);
                 }
-                var separator = url.Contains("?") ? "&" : "?";
-                if (url.EndsWith("?", StringComparison.Ordinal) || url.EndsWith("&", StringComparison.Ordinal)) separator = "";
-                var seconds = ((long)Math.Floor(Now())).ToString(CultureInfo.InvariantCulture);
-                return url + separator + HandoffParam + "=" + _anonymousId + "." + seconds + fragment;
+                var query = "";
+                var queryAt = url.IndexOf('?');
+                if (queryAt >= 0)
+                {
+                    query = url.Substring(queryAt + 1);
+                    url = url.Substring(0, queryAt);
+                }
+                var parts = new List<string>();
+                foreach (var part in query.Split('&'))
+                {
+                    if (part == "") continue;
+                    var equalsAt = part.IndexOf('=');
+                    var key = equalsAt >= 0 ? part.Substring(0, equalsAt) : part;
+                    if (key == CrossDomainParam) continue;
+                    parts.Add(part);
+                }
+                parts.Add(CrossDomainParam + "=" + Uri.EscapeDataString(_anonymousId));
+                return url + "?" + string.Join("&", parts) + fragment;
             }
         }
 

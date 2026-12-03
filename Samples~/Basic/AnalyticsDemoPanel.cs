@@ -4,7 +4,7 @@ using ManalensSdk;
 
 /// <summary>
 /// Buttons for the sample scene: send an event, log an error (the SDK
-/// captures it) and open a website with the handoff parameter. Remove it
+/// captures it) and open a website with the cross-domain parameter. Remove it
 /// from your game.
 /// </summary>
 public class AnalyticsDemoPanel : MonoBehaviour

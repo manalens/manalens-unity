@@ -72,7 +72,7 @@ namespace Manalens.Tests
             Assert.Empty(device.Storage.Blobs);
             Assert.Equal(0, device.Storage.Writes);
             Assert.Equal("", client.AnonymousId);
-            Assert.Equal("https://x.example/", client.GetHandoffUrl("https://x.example/"));
+            Assert.Equal("https://x.example/", client.GetCrossDomainUrl("https://x.example/"));
             Assert.DoesNotContain(device.Log.Lines, line => line.StartsWith("warning") || line.StartsWith("error"));
         }
 
@@ -530,14 +530,71 @@ namespace Manalens.Tests
         }
 
         [Fact]
-        public void GetHandoffUrlAddsTheHandoffParameterAndKeepsTheFragment()
+        public void GetCrossDomainUrlAddsTheAnonymousId()
         {
             var device = new Device();
             var client = device.Launch();
             var id = client.AnonymousId;
-            Assert.Equal($"https://example.com/wiki?mana_handoff={id}.1800000000", client.GetHandoffUrl("https://example.com/wiki"));
-            Assert.Equal($"https://example.com/wiki?a=1&mana_handoff={id}.1800000000#top", client.GetHandoffUrl("https://example.com/wiki?a=1#top"));
-            Assert.Equal($"https://example.com/?mana_handoff={id}.1800000000", client.GetHandoffUrl("https://example.com/?"));
+            Assert.NotEqual("", id);
+            Assert.Equal($"https://example.com/wiki?mn_aid={id}", client.GetCrossDomainUrl("https://example.com/wiki"));
+            Assert.Equal($"https://example.com/?mn_aid={id}", client.GetCrossDomainUrl("https://example.com/?"));
+        }
+
+        [Fact]
+        public void GetCrossDomainUrlKeepsTheQueryAndTheFragment()
+        {
+            var device = new Device();
+            var client = device.Launch();
+            var id = client.AnonymousId;
+            Assert.Equal($"https://example.com/wiki?a=1&b=two%20words&mn_aid={id}", client.GetCrossDomainUrl("https://example.com/wiki?a=1&b=two%20words"));
+            Assert.Equal($"https://example.com/wiki?mn_aid={id}#top", client.GetCrossDomainUrl("https://example.com/wiki#top"));
+            Assert.Equal($"https://example.com/wiki?a=1&mn_aid={id}#top?x=1", client.GetCrossDomainUrl("https://example.com/wiki?a=1#top?x=1"));
+        }
+
+        [Fact]
+        public void GetCrossDomainUrlReplacesAnExistingMnAid()
+        {
+            var device = new Device();
+            var client = device.Launch();
+            var id = client.AnonymousId;
+            Assert.Equal($"https://example.com/wiki?mn_aid={id}", client.GetCrossDomainUrl("https://example.com/wiki?mn_aid=old"));
+            Assert.Equal($"https://example.com/wiki?a=1&b=2&mn_aid={id}#top", client.GetCrossDomainUrl("https://example.com/wiki?a=1&mn_aid=old&b=2&mn_aid#top"));
+            Assert.Equal($"https://example.com/wiki?mn_aid_x=1&mn_aid={id}", client.GetCrossDomainUrl("https://example.com/wiki?mn_aid_x=1"));
+        }
+
+        [Fact]
+        public void GetCrossDomainUrlHasNoTimestamp()
+        {
+            var device = new Device();
+            var client = device.Launch();
+            var first = client.GetCrossDomainUrl("https://example.com/");
+            device.Clock.Advance(3600);
+            Assert.Equal(first, client.GetCrossDomainUrl("https://example.com/"));
+            Assert.Equal("https://example.com/?mn_aid=" + Uri.EscapeDataString(client.AnonymousId), first);
+        }
+
+        [Fact]
+        public void GetCrossDomainUrlIsUnchangedWithoutConsentOrAfterOptOut()
+        {
+            var device = new Device();
+            var client = device.Launch(Device.Options(o => o.ConsentRequired = true));
+            Assert.Equal("https://example.com/wiki?a=1#top", client.GetCrossDomainUrl("https://example.com/wiki?a=1#top"));
+            Assert.Null(client.GetCrossDomainUrl(null));
+            client.SetConsent(true);
+            Assert.Contains("mn_aid=", client.GetCrossDomainUrl("https://example.com/wiki"));
+            client.SetConsent(false);
+            Assert.Equal("https://example.com/wiki", client.GetCrossDomainUrl("https://example.com/wiki"));
+        }
+
+        [Fact]
+        public void GetCrossDomainUrlUsesTheNewIdAfterReset()
+        {
+            var device = new Device();
+            var client = device.Launch();
+            var before = client.AnonymousId;
+            client.Reset();
+            Assert.NotEqual(before, client.AnonymousId);
+            Assert.Equal($"https://example.com/?mn_aid={client.AnonymousId}", client.GetCrossDomainUrl("https://example.com/"));
         }
     }
 
@@ -1364,7 +1421,7 @@ namespace Manalens.Tests
             Assert.Empty(device.Transport.Requests);
             Assert.Empty(device.Storage.Blobs);
             Assert.Equal("", client.AnonymousId);
-            Assert.Equal("https://x.example/", client.GetHandoffUrl("https://x.example/"));
+            Assert.Equal("https://x.example/", client.GetCrossDomainUrl("https://x.example/"));
 
             client.SetConsent(true);
             client.Track("after_consent");
