@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Breaking: cross-domain tracking has new names, as in other analytics SDKs (Segment `ajs_aid`, Immutable `imtbl_aid`). `Manalens.GetHandoffUrl(url)` is renamed `Manalens.GetCrossDomainUrl(url)` (and `AnalyticsClient.GetHandoffUrl` is renamed `AnalyticsClient.GetCrossDomainUrl`). The URL parameter is now `mana_aid=<anonymous id>`, without a timestamp (was `mana_handoff=<anonymous ID>.<unix seconds>`), so a link does not expire. A `mana_aid` that is already in the URL is replaced, and the value is URL-encoded. The query and the fragment stay. Before consent, without an anonymous ID, or after `SetConsent(false)`, the URL is returned unchanged, as before. `GetHandoffUrl` is removed, with no alias. The constant `AnalyticsClient.HandoffParam` is now `CrossDomainParam`. Use a web SDK that reads `mana_aid`.
-- Tests: a plain URL, a URL with a query, with a fragment, an existing `mana_aid`, no timestamp, no consent, opt-out, and reset. The E2E result field `handoff_url` is now `cross_domain_url`.
+- Breaking: cross-domain tracking has new names, as in other analytics SDKs (Segment `ajs_aid`, Immutable `imtbl_aid`). `Manalens.GetHandoffUrl(url)` is renamed `Manalens.GetCrossDomainUrl(url)` (and `AnalyticsClient.GetHandoffUrl` is renamed `AnalyticsClient.GetCrossDomainUrl`). The URL parameter is now `mn_aid=<anonymous id>`, without a timestamp (was `mana_handoff=<anonymous ID>.<unix seconds>`), so a link does not expire. A `mn_aid` that is already in the URL is replaced, and the value is URL-encoded. The query and the fragment stay. Before consent, without an anonymous ID, or after `SetConsent(false)`, the URL is returned unchanged, as before. `GetHandoffUrl` is removed, with no alias. The constant `AnalyticsClient.HandoffParam` is now `CrossDomainParam`. Use a web SDK that reads `mn_aid`.
+- Tests: a plain URL, a URL with a query, with a fragment, an existing `mn_aid`, no timestamp, no consent, opt-out, and reset. The E2E result field `handoff_url` is now `cross_domain_url`.
 
 ## 0.11.0 (2026-11-29)
 

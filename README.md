@@ -83,14 +83,14 @@ Manalens.Traits(new Dictionary<string, object> { ["level"] = 3, ["difficulty"] =
 
 ## Cross-domain tracking
 
-Open your website from the game: `GetCrossDomainUrl(url)` adds `mana_aid=<anonymous ID>`. The web SDK on your website links the browser to this game install (an `alias` event), so reports count one player.
+Open your website from the game: `GetCrossDomainUrl(url)` adds `mn_aid=<anonymous ID>`. The web SDK on your website links the browser to this game install (an `alias` event), so reports count one player.
 
 ```csharp
 Application.OpenURL(Manalens.GetCrossDomainUrl("https://example.com/wiki"));
-// https://example.com/wiki?mana_aid=<anonymous ID>
+// https://example.com/wiki?mn_aid=<anonymous ID>
 ```
 
-- The query and the fragment stay. A `mana_aid` that is already in the URL is replaced.
+- The query and the fragment stay. A `mn_aid` that is already in the URL is replaced.
 - Before consent, before `Init()`, or after `SetConsent(false)`, the URL is returned unchanged. After `Reset()`, the URL has the new anonymous ID.
 
 ## Verify Steam ownership

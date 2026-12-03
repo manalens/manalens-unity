@@ -536,8 +536,8 @@ namespace Manalens.Tests
             var client = device.Launch();
             var id = client.AnonymousId;
             Assert.NotEqual("", id);
-            Assert.Equal($"https://example.com/wiki?mana_aid={id}", client.GetCrossDomainUrl("https://example.com/wiki"));
-            Assert.Equal($"https://example.com/?mana_aid={id}", client.GetCrossDomainUrl("https://example.com/?"));
+            Assert.Equal($"https://example.com/wiki?mn_aid={id}", client.GetCrossDomainUrl("https://example.com/wiki"));
+            Assert.Equal($"https://example.com/?mn_aid={id}", client.GetCrossDomainUrl("https://example.com/?"));
         }
 
         [Fact]
@@ -546,20 +546,20 @@ namespace Manalens.Tests
             var device = new Device();
             var client = device.Launch();
             var id = client.AnonymousId;
-            Assert.Equal($"https://example.com/wiki?a=1&b=two%20words&mana_aid={id}", client.GetCrossDomainUrl("https://example.com/wiki?a=1&b=two%20words"));
-            Assert.Equal($"https://example.com/wiki?mana_aid={id}#top", client.GetCrossDomainUrl("https://example.com/wiki#top"));
-            Assert.Equal($"https://example.com/wiki?a=1&mana_aid={id}#top?x=1", client.GetCrossDomainUrl("https://example.com/wiki?a=1#top?x=1"));
+            Assert.Equal($"https://example.com/wiki?a=1&b=two%20words&mn_aid={id}", client.GetCrossDomainUrl("https://example.com/wiki?a=1&b=two%20words"));
+            Assert.Equal($"https://example.com/wiki?mn_aid={id}#top", client.GetCrossDomainUrl("https://example.com/wiki#top"));
+            Assert.Equal($"https://example.com/wiki?a=1&mn_aid={id}#top?x=1", client.GetCrossDomainUrl("https://example.com/wiki?a=1#top?x=1"));
         }
 
         [Fact]
-        public void GetCrossDomainUrlReplacesAnExistingManaAid()
+        public void GetCrossDomainUrlReplacesAnExistingMnAid()
         {
             var device = new Device();
             var client = device.Launch();
             var id = client.AnonymousId;
-            Assert.Equal($"https://example.com/wiki?mana_aid={id}", client.GetCrossDomainUrl("https://example.com/wiki?mana_aid=old"));
-            Assert.Equal($"https://example.com/wiki?a=1&b=2&mana_aid={id}#top", client.GetCrossDomainUrl("https://example.com/wiki?a=1&mana_aid=old&b=2&mana_aid#top"));
-            Assert.Equal($"https://example.com/wiki?mana_aid_x=1&mana_aid={id}", client.GetCrossDomainUrl("https://example.com/wiki?mana_aid_x=1"));
+            Assert.Equal($"https://example.com/wiki?mn_aid={id}", client.GetCrossDomainUrl("https://example.com/wiki?mn_aid=old"));
+            Assert.Equal($"https://example.com/wiki?a=1&b=2&mn_aid={id}#top", client.GetCrossDomainUrl("https://example.com/wiki?a=1&mn_aid=old&b=2&mn_aid#top"));
+            Assert.Equal($"https://example.com/wiki?mn_aid_x=1&mn_aid={id}", client.GetCrossDomainUrl("https://example.com/wiki?mn_aid_x=1"));
         }
 
         [Fact]
@@ -570,7 +570,7 @@ namespace Manalens.Tests
             var first = client.GetCrossDomainUrl("https://example.com/");
             device.Clock.Advance(3600);
             Assert.Equal(first, client.GetCrossDomainUrl("https://example.com/"));
-            Assert.Equal("https://example.com/?mana_aid=" + Uri.EscapeDataString(client.AnonymousId), first);
+            Assert.Equal("https://example.com/?mn_aid=" + Uri.EscapeDataString(client.AnonymousId), first);
         }
 
         [Fact]
@@ -581,7 +581,7 @@ namespace Manalens.Tests
             Assert.Equal("https://example.com/wiki?a=1#top", client.GetCrossDomainUrl("https://example.com/wiki?a=1#top"));
             Assert.Null(client.GetCrossDomainUrl(null));
             client.SetConsent(true);
-            Assert.Contains("mana_aid=", client.GetCrossDomainUrl("https://example.com/wiki"));
+            Assert.Contains("mn_aid=", client.GetCrossDomainUrl("https://example.com/wiki"));
             client.SetConsent(false);
             Assert.Equal("https://example.com/wiki", client.GetCrossDomainUrl("https://example.com/wiki"));
         }
@@ -594,7 +594,7 @@ namespace Manalens.Tests
             var before = client.AnonymousId;
             client.Reset();
             Assert.NotEqual(before, client.AnonymousId);
-            Assert.Equal($"https://example.com/?mana_aid={client.AnonymousId}", client.GetCrossDomainUrl("https://example.com/"));
+            Assert.Equal($"https://example.com/?mn_aid={client.AnonymousId}", client.GetCrossDomainUrl("https://example.com/"));
         }
     }
 

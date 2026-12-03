@@ -48,7 +48,7 @@ namespace ManalensSdk
         /// <summary>The longest wait that a Retry-After header can ask for (1 hour).</summary>
         public const double MaxRetryAfterSeconds = 3600;
         /// <summary>Cross-domain tracking: the URL parameter with the anonymous ID that the web SDK reads.</summary>
-        public const string CrossDomainParam = "mana_aid";
+        public const string CrossDomainParam = "mn_aid";
         /// <summary>The values of ManalensOptions.Platform (the collector platforms).</summary>
         public static readonly string[] PlatformValues = { "windows", "macos", "linux", "web", "android", "ios", "ps5", "xbox_series", "xbox_one", "switch", "switch2", "other" };
         public static readonly string[] Storefronts = { "steam", "itch", "epic", "gog", "app_store", "play", "psn", "xbox", "nintendo", "other" };
@@ -683,9 +683,9 @@ namespace ManalensSdk
 
         /// <summary>
         /// Cross-domain tracking. Makes a link to your website that keeps this player: adds
-        /// mana_aid=&lt;anonymous ID&gt; to the URL. The web SDK on your website links the
+        /// mn_aid=&lt;anonymous ID&gt; to the URL. The web SDK on your website links the
         /// browser to this game install (an alias event), so reports count one player.
-        /// The query and the fragment stay. A mana_aid that is already in the URL is replaced.
+        /// The query and the fragment stay. A mn_aid that is already in the URL is replaced.
         /// Before consent (or before Init, or without an anonymous ID) the URL is returned unchanged.
         /// </summary>
         public string GetCrossDomainUrl(string url)
