@@ -42,11 +42,12 @@ public class AnalyticsBootstrap : MonoBehaviour
     }
 
     /// <summary>
-    /// Call from a UI button: opens a link to your website that keeps this player.
-    /// The link holds the current time and works for 10 minutes, so make it when the player clicks.
+    /// Call from a UI button: opens your website and keeps this player (cross-domain tracking).
+    /// GetCrossDomainUrl adds mana_aid=&lt;anonymous ID&gt;, and the web SDK on your website
+    /// links the browser to this game install.
     /// </summary>
     public void OpenWiki()
     {
-        Application.OpenURL(Manalens.GetHandoffUrl("https://example.com/wiki"));
+        Application.OpenURL(Manalens.GetCrossDomainUrl("https://example.com/wiki"));
     }
 }

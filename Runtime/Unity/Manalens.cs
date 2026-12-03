@@ -246,13 +246,13 @@ namespace ManalensSdk
         }
 
         /// <summary>
-        /// Makes a link to your website that keeps this player (it adds the handoff
-        /// parameter <c>mana_handoff</c>):
-        /// <c>Application.OpenURL(Manalens.GetHandoffUrl("https://example.com/wiki"));</c>
-        /// The value holds the current time and the link works for 10 minutes, so call it
-        /// when the player clicks. Before consent (or before Init) the URL is returned unchanged.
+        /// Cross-domain tracking. Open your website from the game:
+        /// <c>Application.OpenURL(Manalens.GetCrossDomainUrl("https://example.com/wiki"));</c>
+        /// It adds <c>mana_aid=&lt;anonymous ID&gt;</c>. The web SDK on your website links the
+        /// browser to this game install (an alias event), so reports count one player.
+        /// Before consent (or before Init) the URL is returned unchanged.
         /// </summary>
-        public static string GetHandoffUrl(string url) => _client != null ? _client.GetHandoffUrl(url) : url;
+        public static string GetCrossDomainUrl(string url) => _client != null ? _client.GetCrossDomainUrl(url) : url;
 
         public static string AnonymousId => _client?.AnonymousId ?? "";
         public static string SessionId => _client?.SessionId ?? "";
