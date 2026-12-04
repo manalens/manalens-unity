@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.12.1 (2026-12-04)
 
 - `context.screen.width` and `height` are now the primary screen (`Display.main.systemWidth` and `systemHeight`), as in the Godot and Unreal SDKs. Before, they were the screen with the game window (`Screen.currentResolution`). If Unity gives no primary size, the SDK uses `Screen.currentResolution`, as before. `dpi` and `refresh_rate` still come from the screen with the game window, which is the primary screen at start for most games.
 
