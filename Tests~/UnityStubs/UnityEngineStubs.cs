@@ -58,6 +58,13 @@ namespace UnityEngine
         public static float dpi => 0f;
     }
 
+    public class Display
+    {
+        public static Display main => null;
+        public int systemWidth => 0;
+        public int systemHeight => 0;
+    }
+
     public static class SystemInfo
     {
         public static string operatingSystem => "";
