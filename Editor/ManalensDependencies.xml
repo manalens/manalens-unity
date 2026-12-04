@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   Android dependencies of the Manalens SDK, for the External Dependency Manager
-  for Unity (EDM4U, com.google.external-dependency-manager). EDM4U reads every
+  package. It reads every
   *Dependencies.xml file in an Editor folder and adds these to the Gradle build.
-  Without EDM4U, add the dependency by hand (README, "Android install referrer").
+  Without it, add the dependency by hand (README, "Android install referrer").
 -->
 <dependencies>
   <androidPackages>

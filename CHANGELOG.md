@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Unity Asset Store validator: the Basic sample scripts are now in the namespace `ManalensSdk.Samples`. The README and `Editor/ManalensDependencies.xml` call the Android resolver "the External Dependency Manager package". No change to the SDK code.
+
 ## 0.13.0 (2026-12-04)
 
 - `game_updated` (P-2978): at launch, after `game_open`, the SDK sends `game_updated` when the saved app version or `Build` is not the current one. It has `previous_version` and `previous_build`, the values of the last launch; an empty value is left out, and with no saved value there is no event. It follows the rules of `game_open`: after consent, not on a dedicated server build without `TrackServerBuilds`, and written to disk at once. Never on the first open, and never in the Unity Editor. Then the SDK saves the current values in the state file (`app.app_version`, `app.build`). An editor run does not change the saved values. The first launch with this version saves the values and sends no `game_updated`.
