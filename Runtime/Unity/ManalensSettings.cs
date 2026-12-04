@@ -26,7 +26,7 @@ namespace ManalensSdk
         [Tooltip("No events and no stored ID until Manalens.SetConsent(true).")]
         public bool ConsentRequired;
 
-        [Tooltip("Send from Play mode in the editor. Set Build (for example dev) to tell test runs apart.")]
+        [Tooltip("Send from Play mode in the editor. Editor runs send Editor Build in place of Build, so you can filter them out.")]
         public bool EnabledInEditor = true;
 
         [Tooltip("Empty: Application.version.")]
@@ -35,7 +35,10 @@ namespace ManalensSdk
         [Tooltip("Your build number or label, for example 571 or dev.")]
         public string Build = "";
 
-        [Tooltip("steam, itch, epic, gog, app_store, play, psn, xbox, nintendo or other. Empty: not sent.")]
+        [Tooltip("The build label of Play mode in the editor, so you can filter editor runs out. Empty: use Build. A player build always sends Build.")]
+        public string EditorBuild = "dev";
+
+        [Tooltip("steam, itch, epic, gog, app_store, play, psn, xbox, nintendo or other. Empty: steam when the Steam API runs (Steamworks.NET), else not sent.")]
         public string Storefront = "";
 
         [Tooltip("The store's app ID of this build, only digits (a Steam App ID such as 1234560). A demo has its own App ID. Empty: read from Steam with Steamworks.NET.")]
@@ -62,6 +65,7 @@ namespace ManalensSdk
                 Enabled = EnabledInEditor || !Application.isEditor,
                 AppVersion = string.IsNullOrWhiteSpace(AppVersion) ? null : AppVersion.Trim(),
                 Build = (Build ?? "").Trim(),
+                EditorBuild = (EditorBuild ?? "").Trim(),
                 Storefront = (Storefront ?? "").Trim(),
                 StoreAppId = (StoreAppId ?? "").Trim(),
                 TrackServerBuilds = TrackServerBuilds,

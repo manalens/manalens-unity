@@ -308,6 +308,81 @@ namespace Manalens.Tests
             Assert.True(device.Log.Has("not 1 to 10 digits"));
         }
 
+        static List<string> SentStorefronts(Device device) => device.Transport.AllEvents
+            .Select(e => e.GetProperty("context").GetProperty("app").Str("storefront") ?? "").Distinct().ToList();
+
+        [Fact]
+        public void NoStorefrontWithoutTheOptionOrAStore()
+        {
+            var device = new Device();
+            var client = device.Launch(Device.Options(o => o.Storefront = ""));
+            client.Track("level_complete");
+            client.SendNow();
+            Assert.NotEmpty(device.Transport.AllEvents);
+            Assert.Equal(new[] { "" }, SentStorefronts(device));
+        }
+
+        [Fact]
+        public void TheStorefrontIsSteamWhenTheStoreApiRuns()
+        {
+            var device = new Device { ReadStoreAppId = () => "480" };
+            var client = device.Launch(Device.Options(o => o.Storefront = ""));
+            client.Track("level_complete");
+            client.SendNow();
+            Assert.Contains(device.Transport.AllEvents, e => e.Name() == "game_open");
+            Assert.Equal(new[] { "steam" }, SentStorefronts(device));
+        }
+
+        [Fact]
+        public void TheStorefrontOptionWinsOverTheStore()
+        {
+            var device = new Device { ReadStoreAppId = () => "480" };
+            var client = device.Launch(Device.Options(o => o.Storefront = "itch"));
+            client.Track("level_complete");
+            client.SendNow();
+            Assert.Equal(new[] { "itch" }, SentStorefronts(device));
+            Assert.Equal(new[] { "480" }, SentStoreAppIds(device));
+        }
+
+        [Fact]
+        public void TheStoreIsReadForTheStorefrontWhenTheStoreAppIdOptionIsSet()
+        {
+            var reads = 0;
+            var device = new Device { ReadStoreAppId = () => { reads++; return "480"; } };
+            var client = device.Launch(Device.Options(o => { o.Storefront = ""; o.StoreAppId = "1234560"; }));
+            client.Track("level_complete");
+            client.SendNow();
+            Assert.Equal(1, reads);
+            Assert.Equal(new[] { "steam" }, SentStorefronts(device));
+            Assert.Equal(new[] { "1234560" }, SentStoreAppIds(device));
+        }
+
+        [Fact]
+        public void AStoreThatStartsLaterSetsTheStorefront()
+        {
+            string steam = null; // Steam is not started yet.
+            var device = new Device { ReadStoreAppId = () => steam };
+            var client = device.Launch(Device.Options(o => o.Storefront = ""));
+            client.SendNow();
+            Assert.Equal(new[] { "" }, SentStorefronts(device));
+            steam = "480";
+            device.Clock.Advance(AnalyticsClient.StoreAppIdRetrySeconds);
+            client.Update();
+            client.Track("level_complete");
+            client.SendNow();
+            Assert.Equal("steam", device.Transport.AllEvents.Last(e => e.Name() == "level_complete").GetProperty("context").GetProperty("app").Str("storefront"));
+        }
+
+        [Fact]
+        public void AStoreValueThatIsNotDigitsSetsNoStorefront()
+        {
+            var device = new Device { ReadStoreAppId = () => "app-480" };
+            var client = device.Launch(Device.Options(o => o.Storefront = ""));
+            client.Track("level_complete");
+            client.SendNow();
+            Assert.Equal(new[] { "" }, SentStorefronts(device));
+        }
+
         [Fact]
         public void IsValidStoreAppIdAcceptsOnlyOneToTenDigits()
         {
@@ -363,7 +438,7 @@ namespace Manalens.Tests
             {
                 Assert.Equal("track", e.Str("type"));
                 Assert.Equal("app", e.Str("channel"));
-                Assert.Equal("0.12.1", e.Str("version"));
+                Assert.Equal("0.13.0", e.Str("version"));
                 Assert.Matches("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", e.Str("message_id"));
                 Assert.Equal(client.AnonymousId, e.Str("anonymous_id"));
                 Assert.Equal(client.SessionId, e.Str("session_id"));
@@ -1291,7 +1366,7 @@ namespace Manalens.Tests
             Assert.Equal(crash.Str("original_timestamp"), end.Str("original_timestamp"));
             Assert.Equal("2027-01-15T08:00:25.000Z", end.Str("original_timestamp"));
             Assert.Equal(25, end.Props().GetProperty("duration_s").GetInt64());
-            Assert.Equal(new[] { "game_crash", "session_end", "session_start", "game_open" }, device.Transport.Names);
+            Assert.Equal(new[] { "game_crash", "session_end", "session_start", "game_open", "game_updated" }, device.Transport.Names); // Build 571 to 572.
             Assert.NotEqual(crashedSession, next.SessionId);
         }
 
@@ -1767,6 +1842,197 @@ namespace Manalens.Tests
             device.Storage.Blobs[AnalyticsClient.QueueName] = "garbage\nnot\ta\tjson\n1800000000\tid\t{\"type\":\"track\"\n";
             var client = device.Launch();
             Assert.Equal(2, client.QueueSize);
+        }
+    }
+
+    /// <summary>game_updated (P-2978): the app version or build changed since the last launch.</summary>
+    public class GameUpdatedTests
+    {
+        /// <summary>One launch on this device, sent and quit: its events.</summary>
+        static List<JsonElement> Run(Device device, string version, string build, Action<ManalensOptions> change = null)
+        {
+            device.Clock.Advance(60);
+            var client = device.Launch(Device.Options(o => { o.AppVersion = version; o.Build = build; change?.Invoke(o); }));
+            client.SendNow();
+            client.OnQuit();
+            return device.Transport.AllEvents;
+        }
+
+        static JsonElement? Updated(List<JsonElement> events)
+        {
+            var found = events.Where(e => e.Name() == "game_updated").ToList();
+            Assert.True(found.Count <= 1, "more than one game_updated in a launch");
+            return found.Count == 0 ? (JsonElement?)null : found[0];
+        }
+
+        static Dictionary<string, string> Props(JsonElement e) =>
+            e.Props().EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetString());
+
+        static (string, string) Saved(Device device)
+        {
+            Assert.True(StateFile.TryParse(device.Storage.Blobs[AnalyticsClient.StateName], out var state));
+            return (state.Get("app.app_version"), state.Get("app.build"));
+        }
+
+        [Fact]
+        public void TheFirstOpenSendsNoGameUpdatedAndSavesTheValues()
+        {
+            var device = new Device();
+            Assert.Null(Updated(Run(device, "1.0.0", "100")));
+            Assert.Equal(("1.0.0", "100"), Saved(device));
+        }
+
+        [Fact]
+        public void TheSameVersionAndBuildSendNoGameUpdated()
+        {
+            var device = new Device();
+            Run(device, "1.0.0", "100");
+            Assert.Null(Updated(Run(device, "1.0.0", "100")));
+        }
+
+        [Fact]
+        public void ANewVersionSendsGameUpdatedRightAfterGameOpen()
+        {
+            var device = new Device();
+            Run(device, "1.0.0", "100");
+            var events = Run(device, "1.1.0", "101");
+            var names = events.Select(e => e.Name()).ToList();
+            Assert.Equal(names.IndexOf("game_open") + 1, names.IndexOf("game_updated"));
+            var updated = Updated(events).Value;
+            Assert.Equal(new Dictionary<string, string> { ["previous_version"] = "1.0.0", ["previous_build"] = "100" }, Props(updated));
+            Assert.Equal("1.1.0", updated.GetProperty("context").GetProperty("app").Str("app_version"));
+            Assert.Equal("101", updated.GetProperty("context").GetProperty("app").Str("build"));
+            Assert.Equal(("1.1.0", "101"), Saved(device));
+        }
+
+        [Fact]
+        public void ANewBuildOnlySendsBothPreviousValues()
+        {
+            var device = new Device();
+            Run(device, "1.1.0", "101");
+            var updated = Updated(Run(device, "1.1.0", "102")).Value;
+            Assert.Equal(new Dictionary<string, string> { ["previous_version"] = "1.1.0", ["previous_build"] = "101" }, Props(updated));
+        }
+
+        [Fact]
+        public void AnEmptyPreviousValueIsLeftOut()
+        {
+            var device = new Device();
+            Run(device, "", "200");
+            var updated = Updated(Run(device, "2.0.0", "200")).Value;
+            Assert.Equal(new Dictionary<string, string> { ["previous_build"] = "200" }, Props(updated));
+        }
+
+        [Fact]
+        public void AnEditorRunSendsNoGameUpdatedAndKeepsTheSavedValues()
+        {
+            var device = new Device();
+            Run(device, "2.0.0", "200");
+            device.IsEditor = true;
+            Assert.Null(Updated(Run(device, "3.0.0", "300")));
+            Assert.Equal(("2.0.0", "200"), Saved(device));
+            device.IsEditor = false;
+            var updated = Updated(Run(device, "3.0.0", "300")).Value;
+            Assert.Equal(new Dictionary<string, string> { ["previous_version"] = "2.0.0", ["previous_build"] = "200" }, Props(updated));
+        }
+
+        [Fact]
+        public void GameUpdatedWaitsForConsent()
+        {
+            var device = new Device();
+            Run(device, "1.0.0", "100");
+            device.Clock.Advance(60);
+            var client = device.Launch(Device.Options(o => { o.AppVersion = "1.1.0"; o.Build = "101"; o.ConsentRequired = true; }));
+            client.SendNow();
+            Assert.Empty(device.Transport.AllEvents);
+            Assert.Equal(("1.0.0", "100"), Saved(device));
+            client.SetConsent(true);
+            client.SendNow();
+            var updated = Updated(device.Transport.AllEvents).Value;
+            Assert.Equal(new Dictionary<string, string> { ["previous_version"] = "1.0.0", ["previous_build"] = "100" }, Props(updated));
+            Assert.Equal(("1.1.0", "101"), Saved(device));
+        }
+
+        [Fact]
+        public void AQuietServerBuildSendsNoGameUpdatedButSavesTheValues()
+        {
+            var device = new Device();
+            Run(device, "1.0.0", "100");
+            device.ServerBuild = true;
+            Assert.Null(Updated(Run(device, "1.1.0", "101")));
+            Assert.Equal(("1.1.0", "101"), Saved(device));
+            Assert.NotNull(Updated(Run(device, "1.2.0", "102", o => o.TrackServerBuilds = true)));
+        }
+
+        [Fact]
+        public void GameUpdatedIsOnDiskBeforeAnySend()
+        {
+            var device = new Device();
+            Run(device, "1.0.0", "100");
+            device.Clock.Advance(60);
+            device.Transport.Manual = true;
+            device.Launch(Device.Options(o => { o.AppVersion = "1.1.0"; o.Build = "101"; }));
+            Assert.Contains("\"game_updated\"", device.Storage.Blobs[AnalyticsClient.QueueName]);
+        }
+    }
+
+    /// <summary>EditorBuild (P-2978): the build label of editor runs.</summary>
+    public class EditorBuildTests
+    {
+        static List<string> SentBuilds(Device device, Action<ManalensOptions> change)
+        {
+            var client = device.Launch(Device.Options(change));
+            client.Track("level_complete");
+            client.SendNow();
+            Assert.Contains(device.Transport.AllEvents, e => e.Name() == "game_open");
+            return device.Transport.AllEvents.Select(e => e.GetProperty("context").GetProperty("app").Str("build") ?? "").Distinct().ToList();
+        }
+
+        [Fact]
+        public void AnEditorRunSendsDevByDefault()
+        {
+            Assert.Equal("dev", new ManalensOptions().EditorBuild);
+            Assert.Equal(new[] { "dev" }, SentBuilds(new Device { IsEditor = true }, o => o.Build = "571"));
+        }
+
+        [Fact]
+        public void AnEditorRunSendsTheEditorBuildOption()
+        {
+            Assert.Equal(new[] { "qa-editor" }, SentBuilds(new Device { IsEditor = true }, o => { o.Build = "571"; o.EditorBuild = "qa-editor"; }));
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData(null)]
+        public void AnEmptyEditorBuildSendsTheBuild(string editorBuild)
+        {
+            Assert.Equal(new[] { "571" }, SentBuilds(new Device { IsEditor = true }, o => { o.Build = "571"; o.EditorBuild = editorBuild; }));
+        }
+
+        [Fact]
+        public void ABadEditorBuildIsIgnoredWithAWarning()
+        {
+            var device = new Device { IsEditor = true };
+            Assert.Equal(new[] { "571" }, SentBuilds(device, o => { o.Build = "571"; o.EditorBuild = "bad/label"; }));
+            Assert.True(device.Log.Has("EditorBuild must be"));
+        }
+
+        [Fact]
+        public void APlayerAlwaysSendsTheBuild()
+        {
+            Assert.Equal(new[] { "571" }, SentBuilds(new Device(), o => { o.Build = "571"; o.EditorBuild = "qa-editor"; }));
+            Assert.Equal(new[] { "" }, SentBuilds(new Device(), o => o.Build = ""));
+        }
+
+        [Fact]
+        public void TheCrashOfAnEditorRunHasTheEditorBuild()
+        {
+            var device = new Device { IsEditor = true };
+            device.Launch(Device.Options(o => o.Build = "571")).Update(); // No quit: a crash.
+            device.Clock.Advance(60);
+            device.Launch(Device.Options(o => o.Build = "571")).SendNow();
+            var crash = device.Transport.AllEvents.Single(e => e.Name() == "game_crash");
+            Assert.Equal("dev", crash.Props().Str("previous_build"));
         }
     }
 }

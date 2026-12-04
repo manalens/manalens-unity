@@ -105,6 +105,12 @@ namespace ManalensSdk
         /// Never true in the Unity Editor, also not in editor batch runs (tests, builds).
         /// </summary>
         public bool IsServerBuild;
+        /// <summary>
+        /// true in the Unity Editor (Application.isEditor): Play mode, also
+        /// editor batch runs. Editor runs send the EditorBuild option as
+        /// context.app.build and no game_updated (P-2978).
+        /// </summary>
+        public bool IsEditor;
         /// <summary>The files that can hold Unity's crash data of an earlier run. Null: none (editor, mobile, web, tests).</summary>
         public ICrashFiles CrashFiles;
         /// <summary>
@@ -122,7 +128,9 @@ namespace ManalensSdk
         /// Reads the store's app ID of the running build from the engine's store
         /// API (Unity: SteamUtils.GetAppID() with Steamworks.NET), or returns
         /// null or empty when the store API is not started yet. Null (default):
-        /// no store API. Used only when the StoreAppId option is empty. The SDK
+        /// no store API. Used when the StoreAppId option or the Storefront
+        /// option is empty: a value means the Steam API runs, so the storefront
+        /// is steam when no Storefront is set (P-2978). The SDK
         /// calls it in Init() and then, until it gives a value, from Update()
         /// every 10 seconds, at most 6 times in all. A throw counts as no value.
         /// Internal: only the Unity layer (assembly Manalens) and the tests set it.

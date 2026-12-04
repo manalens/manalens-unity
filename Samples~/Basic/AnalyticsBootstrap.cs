@@ -20,7 +20,7 @@ public class AnalyticsBootstrap : MonoBehaviour
     [Tooltip("steam, itch, epic, gog, app_store, play or other")]
     public string storefront = "steam";
 
-    [Tooltip("The build sent from Play mode in the editor. Editor and live data go to the same project, so filter by build to tell them apart.")]
+    [Tooltip("The build sent from Play mode in the editor (EditorBuild). Editor and live data go to the same project, so filter by build to tell them apart.")]
     public string editorBuild = "dev";
 
     void Awake()
@@ -30,7 +30,8 @@ public class AnalyticsBootstrap : MonoBehaviour
         {
             PublishableKey = publishableKey,
             Endpoint = endpoint,
-            Build = Application.isEditor ? editorBuild : build,
+            Build = build,
+            EditorBuild = editorBuild,
             Storefront = storefront,
             Debug = Application.isEditor,
         });

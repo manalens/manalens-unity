@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.0 (2026-12-04)
+
+- `game_updated` (P-2978): at launch, after `game_open`, the SDK sends `game_updated` when the saved app version or `Build` is not the current one. It has `previous_version` and `previous_build`, the values of the last launch; an empty value is left out, and with no saved value there is no event. It follows the rules of `game_open`: after consent, not on a dedicated server build without `TrackServerBuilds`, and written to disk at once. Never on the first open, and never in the Unity Editor. Then the SDK saves the current values in the state file (`app.app_version`, `app.build`). An editor run does not change the saved values. The first launch with this version saves the values and sends no `game_updated`.
+- Editor build (P-2978): new option `EditorBuild` and **Editor Build** in **Project Settings > Manalens**, default `"dev"`. In the Unity Editor (`Application.isEditor`, new `AppEnvironment.IsEditor`), `context.app.build` is the editor build in place of `Build`, so you can filter editor runs out with no change to `Build`. An empty `EditorBuild` sends `Build`. A player build always sends `Build`. The same as **Editor Build** in the Unreal SDK. The `previous_build` of `game_crash` is the build that the crashed run sent. The Basic sample now sets `EditorBuild` (it used `Build = Application.isEditor ? editorBuild : build`).
+- Storefront `steam` (P-2978): with no `Storefront` option, when the SDK finds the Steam API (Steamworks.NET with a started Steam API, where it reads the Steam App ID for `StoreAppId`), the storefront is `steam`. Steam is also read for this when `StoreAppId` is set. A value that you set always wins.
+- Tests: new `GameUpdatedTests` and `EditorBuildTests`, and storefront tests in `InitTests`. The fixtures add `game_updated` to the second launch (`previous_version` `1.4.0`, `previous_build` `571`), after `game_open`, and the library version.
+
 ## 0.12.1 (2026-12-04)
 
 - `context.screen.width` and `height` are now the primary screen (`Display.main.systemWidth` and `systemHeight`), as in the Godot and Unreal SDKs. Before, they were the screen with the game window (`Screen.currentResolution`). If Unity gives no primary size, the SDK uses `Screen.currentResolution`, as before. `dpi` and `refresh_rate` still come from the screen with the game window, which is the primary screen at start for most games.

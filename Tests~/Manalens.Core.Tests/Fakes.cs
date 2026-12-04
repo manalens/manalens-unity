@@ -123,6 +123,8 @@ namespace Manalens.Tests
         public int? UtcOffsetMinutes;
         /// <summary>A dedicated server player (UNITY_SERVER or batch mode).</summary>
         public bool ServerBuild;
+        /// <summary>The Unity Editor (Application.isEditor): EditorBuild, no game_updated.</summary>
+        public bool IsEditor;
         /// <summary>Unity's crash files on this device (crash stacks).</summary>
         public ICrashFiles CrashFiles;
         /// <summary>The environment variables of this device. Empty by default, so the tests do not read the real ones.</summary>
@@ -171,7 +173,7 @@ namespace Manalens.Tests
         {
             Transport = new FakeTransport();
             Log = new ListLog();
-            var client = new AnalyticsClient(options ?? Options(), new AppEnvironment { Platform = platform, Locale = "en_US", DefaultAppVersion = "1.4.0", UtcOffsetMinutes = UtcOffsetMinutes, IsServerBuild = ServerBuild, CrashFiles = CrashFiles, GetEnvironmentVariable = name => EnvironmentVariables.TryGetValue(name, out var value) ? value : null, ReadStoreAppId = ReadStoreAppId, DeviceDetails = DeviceDetails, EngineVersion = EngineVersion, InstallReferrer = InstallReferrer }, Storage, OnlyITransport ? new OnlyITransport(Transport) : (ITransport)Transport, Clock, Log)
+            var client = new AnalyticsClient(options ?? Options(), new AppEnvironment { Platform = platform, Locale = "en_US", DefaultAppVersion = "1.4.0", UtcOffsetMinutes = UtcOffsetMinutes, IsServerBuild = ServerBuild, IsEditor = IsEditor, CrashFiles = CrashFiles, GetEnvironmentVariable = name => EnvironmentVariables.TryGetValue(name, out var value) ? value : null, ReadStoreAppId = ReadStoreAppId, DeviceDetails = DeviceDetails, EngineVersion = EngineVersion, InstallReferrer = InstallReferrer }, Storage, OnlyITransport ? new OnlyITransport(Transport) : (ITransport)Transport, Clock, Log)
             {
                 Random = () => 0.5,
             };

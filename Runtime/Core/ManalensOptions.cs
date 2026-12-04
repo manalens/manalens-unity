@@ -25,7 +25,18 @@ namespace ManalensSdk
         public string AppVersion;
         /// <summary>Up to 64 characters, for example a build number.</summary>
         public string Build = "";
-        /// <summary>steam, itch, epic, gog, app_store, play, psn, xbox, nintendo or other.</summary>
+        /// <summary>
+        /// The build label of editor runs (P-2978): in the Unity Editor
+        /// (Application.isEditor) the SDK sends this as context.app.build in
+        /// place of Build, so you can filter editor runs out. Empty: use Build.
+        /// A player build always uses Build. Default "dev".
+        /// </summary>
+        public string EditorBuild = "dev";
+        /// <summary>
+        /// steam, itch, epic, gog, app_store, play, psn, xbox, nintendo or other.
+        /// Empty (default): steam when the SDK finds the Steam API (Steamworks.NET
+        /// with a started Steam API, as for StoreAppId). A value here wins.
+        /// </summary>
         public string Storefront = "";
         /// <summary>
         /// The store's app ID of this build (P-2905): only digits, at most 10,

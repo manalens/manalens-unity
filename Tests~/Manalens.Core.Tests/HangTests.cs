@@ -102,7 +102,7 @@ namespace Manalens.Tests
             Assert.Equal("The main thread was blocked for 5.0 s", hang.Props().Str("message")); // The threshold: the hang never ended.
             Assert.Contains("before_hang", hang.Props().Str("breadcrumbs"));
             Assert.Equal("571", hang.GetProperty("context").GetProperty("app").Str("build")); // The build of the run that hung.
-            Assert.Equal(new[] { "error", "game_crash", "session_end", "session_start", "game_open" }, device.Transport.Names);
+            Assert.Equal(new[] { "error", "game_crash", "session_end", "session_start", "game_open", "game_updated" }, device.Transport.Names); // Build 571 to 572.
             Assert.False(device.Storage.Blobs.ContainsKey(AnalyticsClient.HangName));
         }
 

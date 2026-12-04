@@ -110,6 +110,8 @@ namespace ManalensSdk
                 UtcOffsetMinutes = CurrentUtcOffsetMinutes(),
                 DefaultAppVersion = Application.version,
                 IsServerBuild = IsServerBuild(),
+                // Editor runs send EditorBuild and no game_updated (P-2978).
+                IsEditor = Application.isEditor,
                 CrashFiles = UnityCrashFiles.ForThisPlayer(),
                 HangWatchdogThread = true,
                 // The Steam App ID (P-2905) when Steamworks.NET is in the build; the StoreAppId option wins.

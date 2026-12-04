@@ -21,7 +21,7 @@ namespace ManalensSdk
     public sealed class AnalyticsClient
     {
         public const string LibraryName = "Manalens Unity SDK";
-        public const string LibraryVersion = "0.12.1";
+        public const string LibraryVersion = "0.13.0";
         public const string Engine = "unity";
         public const string StateName = "manalens_state";
         public const string QueueName = "manalens_queue";
@@ -157,6 +157,8 @@ namespace ManalensSdk
         // Back to no limit after any 2xx.
         int _batchLimit = int.MaxValue;
         string _appVersion = "", _build = "", _storefront = "", _platform = "other", _url = "";
+        // The Build option. _build is context.app.build: EditorBuild in an editor run (P-2978).
+        string _gameBuild = "";
         string _device; // context.app.device (steam_deck), or null: not sent.
         string _engineVersion; // context.app.engine_version (P-3028), or null: not sent.
         // context.screen and context.system (P-2893, P-3028), read once in Init(). Null: not sent.
@@ -300,7 +302,10 @@ namespace ManalensSdk
                 _maxQueue = Math.Max(_options.MaxQueue, _flushAt);
                 var explicitVersion = _options.AppVersion != null;
                 _appVersion = CheckLabel("AppVersion", explicitVersion ? _options.AppVersion : _env.DefaultAppVersion, 32, explicitVersion);
-                _build = CheckLabel("Build", _options.Build, 64, true);
+                _gameBuild = CheckLabel("Build", _options.Build, 64, true);
+                // Editor runs send EditorBuild (default dev) in place of Build (P-2978); empty: Build.
+                var editorBuild = _env.IsEditor ? CheckLabel("EditorBuild", _options.EditorBuild, 64, true) : "";
+                _build = editorBuild != "" ? editorBuild : _gameBuild;
                 _storefront = _options.Storefront ?? "";
                 if (_storefront != "" && Array.IndexOf(Storefronts, _storefront) < 0)
                 {
@@ -323,7 +328,8 @@ namespace ManalensSdk
                     _log.Warning("StoreAppId must be 1 to " + StoreAppIdMaxLength + " digits (a Steam App ID); ignored");
                     _storeAppId = "";
                 }
-                _storeAppIdReads = _storeAppId == "" && _env.ReadStoreAppId != null ? StoreAppIdReads : 0;
+                // Read the store for the App ID, or for the storefront when none is set.
+                _storeAppIdReads = (_storeAppId == "" || _storefront == "") && _env.ReadStoreAppId != null ? StoreAppIdReads : 0;
                 ReadStoreAppId();
                 _initialized = true;
                 _serverQuiet = _env.IsServerBuild && !_options.TrackServerBuilds;
@@ -820,6 +826,7 @@ namespace ManalensSdk
                     ["first_open_at"] = _state.Get("identity.first_open_at", Ids.Iso(now)),
                 }, -1));
             }
+            CheckGameUpdated(firstOpen);
             SaveState();
             // Write game_open (the install signal) and game_crash to disk
             // before any send: a process killed before the next save would lose them.
@@ -840,6 +847,31 @@ namespace ManalensSdk
             }
             _flushRequested = true;
             AskInstallReferrer();
+        }
+
+        /// <summary>
+        /// game_updated (P-2978): the app version or build is not the one of the
+        /// last launch. Sent after game_open and under the same rules (after
+        /// consent, not on a quiet server build). Never on the first open, and
+        /// never in an editor run. previous_version and previous_build are the
+        /// saved values; an empty one is left out, and with both empty there is
+        /// no event. Then the current values are saved (app.app_version,
+        /// app.build in the state file). An editor run does not change them.
+        /// </summary>
+        void CheckGameUpdated(bool firstOpen)
+        {
+            if (_env.IsEditor) return;
+            var previousVersion = _state.Get("app.app_version");
+            var previousBuild = _state.Get("app.build");
+            if (!firstOpen && !_serverQuiet && (previousVersion != "" || previousBuild != "") && (previousVersion != _appVersion || previousBuild != _gameBuild))
+            {
+                var props = new Dictionary<string, object>();
+                if (previousVersion != "") props["previous_version"] = previousVersion;
+                if (previousBuild != "") props["previous_build"] = previousBuild;
+                Enqueue(Build("track", "game_updated", props, -1));
+            }
+            _state.Set("app.app_version", _appVersion);
+            _state.Set("app.build", _gameBuild);
         }
 
         /// <summary>
@@ -1184,9 +1216,11 @@ namespace ManalensSdk
         }
 
         /// <summary>
-        /// One call of AppEnvironment.ReadStoreAppId (no StoreAppId option).
-        /// No value yet (Steam is not started): Update() tries again later. A
-        /// value that is not 1 to 10 digits stops the reads.
+        /// One call of AppEnvironment.ReadStoreAppId (no StoreAppId option, or no
+        /// Storefront option). No value yet (Steam is not started): Update()
+        /// tries again later. A value that is not 1 to 10 digits stops the
+        /// reads. A valid value means the Steam API runs: with no Storefront
+        /// option the storefront is steam (P-2978).
         /// </summary>
         void ReadStoreAppId()
         {
@@ -1198,7 +1232,11 @@ namespace ManalensSdk
             catch (Exception) { value = null; }
             if (string.IsNullOrEmpty(value) || value == "0") return;
             _storeAppIdReads = 0;
-            if (IsValidStoreAppId(value)) _storeAppId = value;
+            if (IsValidStoreAppId(value))
+            {
+                if (_storeAppId == "") _storeAppId = value;
+                if (_storefront == "") _storefront = "steam";
+            }
             else _log.Warning("the store gave an app ID that is not 1 to " + StoreAppIdMaxLength + " digits; not sent");
         }
 
