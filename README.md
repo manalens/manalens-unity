@@ -109,8 +109,8 @@ The SDK asks at `Init()` (or at `SetConsent(true)` in consent mode; never before
 
 The SDK needs the Gradle dependency `com.android.installreferrer:installreferrer:2.2`:
 
-- With the [External Dependency Manager for Unity](https://github.com/googlesamples/unity-jar-resolver) (EDM4U), nothing to do: the package declares it in `Editor/ManalensDependencies.xml`. Run **Assets > External Dependency Manager > Android Resolver > Resolve** if your project does not resolve on build.
-- Without EDM4U, turn on **Player Settings > Android > Publishing Settings > Custom Main Gradle Template** and add the line to the `dependencies` block of `Assets/Plugins/Android/mainTemplate.gradle`:
+- With the External Dependency Manager package (install it from Package Manager), nothing to do: the package declares it in `Editor/ManalensDependencies.xml`. Run **Assets > External Dependency Manager > Android Resolver > Resolve** if your project does not resolve on build.
+- Without it, turn on **Player Settings > Android > Publishing Settings > Custom Main Gradle Template** and add the line to the `dependencies` block of `Assets/Plugins/Android/mainTemplate.gradle`:
 
   ```gradle
   implementation 'com.android.installreferrer:installreferrer:2.2'
@@ -197,7 +197,7 @@ itch.io serves HTML5 builds from `html.itch.zone` and `html-classic.itch.zone`. 
 
 - `Runtime/Core`: the engine-independent SDK (no UnityEngine reference): envelopes, identity, sessions, queue, retries, consent, errors.
 - `Runtime/Unity`: the Unity layer: the `Manalens` static API, a hidden MonoBehaviour (Update, focus, pause, quit, log capture), UnityWebRequest, and the WebGL storage (`localStorage` through `WebGL/ManalensStorage.jslib`, else PlayerPrefs). `AndroidInstallReferrer.cs` is the JNI glue for the Play install referrer.
-- `Editor`: the **Project Settings > Manalens** page, and `ManalensDependencies.xml` (the Android dependency for EDM4U).
+- `Editor`: the **Project Settings > Manalens** page, and `ManalensDependencies.xml` (the Android dependency for the External Dependency Manager).
 - `Samples~/Basic`: a bootstrap component.
 - `Tests~`: .NET projects that build and test the core outside Unity (`dotnet test`), fixtures and a local end-to-end runner. Unity does not import folders that end in `~`.
 - `.github/workflows`: CI (`ci.yml`) runs `dotnet test 'Tests~/Manalens.Core.Tests'`, the Unity layer compile check (`Tests~/UnityStubs`), and the `.meta` check on each pull request. `release.yml` makes a release from a `v*` tag.
