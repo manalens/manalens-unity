@@ -304,8 +304,14 @@ namespace ManalensSdk
             try
             {
                 var resolution = Screen.currentResolution;
-                details.ScreenWidth = resolution.width;
-                details.ScreenHeight = resolution.height;
+                // The primary screen, as in the Godot and Unreal SDKs: Display.displays[0] is
+                // always the primary display. Screen.currentResolution is the screen with the
+                // game window, which is the same screen at start for most games.
+                var primary = Display.main;
+                var primaryWidth = primary != null ? primary.systemWidth : 0;
+                var primaryHeight = primary != null ? primary.systemHeight : 0;
+                details.ScreenWidth = primaryWidth > 0 && primaryHeight > 0 ? primaryWidth : resolution.width;
+                details.ScreenHeight = primaryWidth > 0 && primaryHeight > 0 ? primaryHeight : resolution.height;
 #if UNITY_2022_2_OR_NEWER
                 details.RefreshRate = resolution.refreshRateRatio.value;
 #else

@@ -33,9 +33,9 @@ namespace ManalensSdk
         /// <summary>The values of context.system.graphics_api.</summary>
         public static readonly string[] GraphicsApiValues = { "d3d11", "d3d12", "vulkan", "metal", "opengl", "opengles", "webgl", "webgl2", "webgpu", "other" };
 
-        /// <summary>The primary screen width in pixels (Unity: Screen.currentResolution.width).</summary>
+        /// <summary>The primary screen width in pixels (Unity: Display.main.systemWidth, else Screen.currentResolution.width).</summary>
         public int ScreenWidth;
-        /// <summary>The primary screen height in pixels (Unity: Screen.currentResolution.height).</summary>
+        /// <summary>The primary screen height in pixels (Unity: Display.main.systemHeight, else Screen.currentResolution.height).</summary>
         public int ScreenHeight;
         /// <summary>The screen DPI (Unity: Screen.dpi). Sent rounded to an integer, 1 to 10000.</summary>
         public double ScreenDpi;
