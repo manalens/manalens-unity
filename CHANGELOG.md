@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.14.0 (2026-12-05)
 
 - itch.io link (P-2856): new option `ItchLink` (on by default), `Manalens.LinkItch(string key = null)`, and the event `ItchLinked`. If the launch action in `.itch.toml` has `scope = "profile:me"`, the itch.io app sets the environment variable `ITCHIO_API_KEY`. The SDK sends `{"provider":"itch","key":...,"anonymous_id":...}` to `/v0/link` on the API host, once per launch. It sends only after consent, and 20 seconds after the first accepted event batch, as the `SteamLink` option does. `SetConsent(false)` and `Reset()` cancel a link that waits. The SDK reads the variable only in Windows, macOS, and Linux players. A key that does not match `^[A-Za-z0-9._~+/=-]{16,2048}$` is not sent. The retry rules are the same as for Steam. A `409 ITCH_NOT_CONNECTED` stops the link for this launch with no warning. The SDK never logs or saves the key, and never puts it in an event or a trait. Steam and itch.io links share one request slot and go out one after the other. New for a custom engine layer and for tests: `AnalyticsClient.LinkItch()`, `AnalyticsClient.ItchLinked`, and `AnalyticsClient.ItchKeyVariable`.
 - Tests: new `ItchLinkTests`.

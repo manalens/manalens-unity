@@ -9,23 +9,23 @@ Full guide: [docs.manalens.dev/sdks/unity](https://docs.manalens.dev/sdks/unity)
 In Unity, open **Window > Package Manager**, click **+**, choose **Add package from git URL**, and paste:
 
 ```
-https://github.com/manalens/manalens-unity.git#v0.13.0
+https://github.com/manalens/manalens-unity.git#v0.14.0
 ```
 
 Or add this line to `Packages/manifest.json` under `dependencies`:
 
 ```json
-"dev.manalens.sdk": "https://github.com/manalens/manalens-unity.git#v0.13.0"
+"dev.manalens.sdk": "https://github.com/manalens/manalens-unity.git#v0.14.0"
 ```
 
-Keep the `#v0.13.0` tag, so your build does not change when we release a new version.
+Keep the `#v0.14.0` tag, so your build does not change when we release a new version.
 
 ### From OpenUPM
 
 The package is on [OpenUPM](https://openupm.com/packages/dev.manalens.sdk/). With the OpenUPM CLI, run this command in the project folder:
 
 ```
-openupm add dev.manalens.sdk@0.13.0
+openupm add dev.manalens.sdk@0.14.0
 ```
 
 ## Start
