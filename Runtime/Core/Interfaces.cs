@@ -119,8 +119,9 @@ namespace ManalensSdk
         /// </summary>
         public bool HangWatchdogThread;
         /// <summary>
-        /// Reads an environment variable (null: not set). The SDK reads it once,
-        /// in Init(). Default: System.Environment.GetEnvironmentVariable. Tests
+        /// Reads an environment variable (null: not set). The SDK reads SteamDeck
+        /// once, in Init(), and ITCHIO_API_KEY once, when the itch.io link is
+        /// due. Default: System.Environment.GetEnvironmentVariable. Tests
         /// give their own function.
         /// </summary>
         public Func<string, string> GetEnvironmentVariable = System.Environment.GetEnvironmentVariable;

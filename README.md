@@ -161,6 +161,28 @@ Manalens.LinkSteam(ticket.Data);
 - A refused ticket is not sent again. After a `429` with `Retry-After` (60 s or less), the SDK tries once more, but not after `SetConsent(false)` or `Reset()` during the wait.
 - Say in your privacy notice that your game sends a Steam ticket to Manalens to confirm ownership.
 
+## itch.io
+
+The SDK can link the itch.io account of a player to this install. Add `scope = "profile:me"` to the launch action in the `.itch.toml` of your build:
+
+```toml
+[[actions]]
+name = "play"
+path = "<your executable>"
+scope = "profile:me"
+```
+
+Manalens then marks itch.io buyers as owners, with no server code. Connect itch.io in Manalens first. See the [Link API](https://docs.manalens.dev/api/link#link-an-itchio-account).
+
+- At game start, the itch.io app sets the environment variable `ITCHIO_API_KEY`. The option `ItchLink` is on by default. It sends this key to `<ApiEndpoint>/v0/link` once per launch.
+- The SDK sends the key only after consent. It waits 20 seconds after the first accepted event batch, as the `SteamLink` option does. If you call `SetConsent(false)`, the SDK cancels a link that waits.
+- The SDK reads the variable only in Windows, macOS, and Linux players. If the game does not start from the itch.io app, the variable is not set and the SDK sends nothing.
+- To link at a different time, set `ItchLink = false` and call `Manalens.LinkItch()`. It reads the variable. `Manalens.LinkItch(key)` sends a key that you give.
+- `Manalens.ItchLinked += (linked, status, code) => ...` gives the answer. `code` is the API error code (for example `ITCH_KEY_INVALID` or `ITCH_NOT_CONNECTED`), or `NETWORK_ERROR`, `CONSENT_REQUIRED`, or `IDENTITY_CHANGED`.
+- A refused key is not sent again. If your project has no itch.io connection (`409 ITCH_NOT_CONNECTED`), the SDK stops for this launch and logs no warning.
+- The SDK never logs or saves the key, and never puts it in an event or a trait.
+- Tell players in your privacy notice that your game sends their itch.io key to Manalens to confirm ownership.
+
 ## No network
 
 The SDK keeps events on disk and sends them in batches. When `Application.internetReachability` is `NotReachable`, the SDK starts no request: the events stay in the queue, and the wait after failed sends does not grow. When the device has a network again, the next tick (`FlushIntervalSeconds`) sends at once. Other `internetReachability` values do not prove a network, so a real network error still waits and tries again (2 s, 4 s, and so on, at most 300 s).

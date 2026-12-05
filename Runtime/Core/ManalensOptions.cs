@@ -11,7 +11,7 @@ namespace ManalensSdk
         /// <summary>The collector URL, without /v0/events.</summary>
         public string Endpoint = "";
         /// <summary>
-        /// The API URL of LinkSteam(). Empty (default): the Endpoint with an
+        /// The API URL of LinkSteam() and LinkItch(). Empty (default): the Endpoint with an
         /// events. host changed to api. (https://events.manalens.dev gives
         /// https://api.manalens.dev); any other endpoint is used as it is.
         /// </summary>
@@ -64,6 +64,17 @@ namespace ManalensSdk
         /// Steamworks.NET it does nothing. Off by default.
         /// </summary>
         public bool SteamLink;
+        /// <summary>
+        /// true (default): link the itch.io account once per launch, after
+        /// consent (P-2856). The itch.io app sets the environment variable
+        /// ITCHIO_API_KEY when the launch action in .itch.toml has
+        /// scope = "profile:me". The SDK sends that key 20 seconds after the
+        /// first accepted event batch of the launch, as the SteamLink option
+        /// does. Windows, macOS and Linux players only. Without the variable
+        /// (any launch outside the itch.io app) it does nothing. The SDK never
+        /// logs or saves the key.
+        /// </summary>
+        public bool ItchLink = true;
         /// <summary>true: no events and no persistent ID until SetConsent(true).</summary>
         public bool ConsentRequired;
         public double FlushIntervalSeconds = 10;

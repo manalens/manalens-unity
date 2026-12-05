@@ -95,6 +95,10 @@ namespace ManalensSdk
         public const double SteamLinkDelaySeconds = 20;
         /// <summary>LinkSteam() waits for a 429 Retry-After of at most this many seconds, once.</summary>
         public const double LinkMaxRetryAfterSeconds = 60;
+        /// <summary>The environment variable that the itch.io app sets when the launch action has scope = "profile:me".</summary>
+        public const string ItchKeyVariable = "ITCHIO_API_KEY";
+        /// <summary>LinkItch(): the key must match this, or the SDK sends nothing.</summary>
+        static readonly Regex ItchKeyRe = new Regex("^[A-Za-z0-9._~+/=-]{16,2048}$", RegexOptions.CultureInvariant);
         const string LogPrefix = "Manalens:";
         static readonly Regex LabelRe = new Regex("^[A-Za-z0-9._+\\- ]+$", RegexOptions.CultureInvariant);
 
@@ -114,6 +118,14 @@ namespace ManalensSdk
         /// code: NETWORK_ERROR, CONSENT_REQUIRED or IDENTITY_CHANGED. "" on success.
         /// </summary>
         public event Action<bool, int, string> SteamLinked;
+        /// <summary>
+        /// The answer to LinkItch() and the ItchLink option: linked, the HTTP
+        /// status (0 when no request was made or the network failed), and the
+        /// API error code (for example ITCH_KEY_INVALID or ITCH_NOT_CONNECTED)
+        /// or an SDK code: NETWORK_ERROR, CONSENT_REQUIRED or IDENTITY_CHANGED.
+        /// "" on success.
+        /// </summary>
+        public event Action<bool, int, string> ItchLinked;
 
         readonly object _gate = new object();
         readonly object _logGate = new object();
@@ -178,6 +190,12 @@ namespace ManalensSdk
         string _pendingLinkTicket;
         /// <summary>The body of the link request in flight or waiting for its retry, and the anonymous ID it carries.</summary>
         string _linkBody, _linkAnonymousId;
+        /// <summary>An itch.io key that waits for consent or for Update(), or null. Only in memory: never logged or saved.</summary>
+        string _pendingItchKey;
+        /// <summary>true when the ItchLink option has run for this launch (or the game called LinkItch itself).</summary>
+        bool _itchAutoDone;
+        /// <summary>The provider of the link in flight: "steam" or "itch".</summary>
+        string _linkProvider = "";
         bool _linkInFlight;
         int _linkAttempt;
         double _linkRetryAt = -1;
@@ -504,15 +522,49 @@ namespace ManalensSdk
                     _log.Warning("LinkSteam() needs a ticket of 16 to 2048 bytes");
                     return;
                 }
-                if (_linkInFlight) return;
+                if (_linkInFlight && _linkProvider == "steam") return;
                 var hex = new StringBuilder(ticket.Length * 2);
                 foreach (var b in ticket) hex.Append(b.ToString("x2", CultureInfo.InvariantCulture));
                 _pendingLinkTicket = hex.ToString();
             }
         }
 
-        /// <summary>true while a LinkSteam() request waits, runs or waits for its retry.</summary>
-        public bool IsLinking { get { lock (_gate) return _linkInFlight || _pendingLinkTicket != null; } }
+        /// <summary>
+        /// Links the itch.io account of this player (P-2856). The itch.io app
+        /// gives the key in the environment variable ITCHIO_API_KEY when the
+        /// launch action in .itch.toml has scope = "profile:me". Null key: read
+        /// that variable (desktop players only). Manalens asks itch.io who the
+        /// key belongs to and reads the purchases of that account for your
+        /// game. The request goes out at the next Update() after consent, with
+        /// the same rules as LinkSteam(). The answer comes in ItchLinked. The
+        /// SDK never logs or saves the key. Returns false when there is no
+        /// valid key. Safe from any thread.
+        /// </summary>
+        public bool LinkItch(string key = null)
+        {
+            lock (_gate)
+            {
+                if (_disabled) return false;
+                if (!_initialized)
+                {
+                    _log.Warning("call Init() first");
+                    return false;
+                }
+                _itchAutoDone = true; // The game links itself: no automatic link in this launch.
+                if (key == null) key = ReadItchKey();
+                if (key == null || !ItchKeyRe.IsMatch(key))
+                {
+                    if (key != null) _log.Warning("LinkItch() needs a key of 16 to 2048 characters (A-Z, a-z, 0-9, . _ ~ + / = -)");
+                    return false;
+                }
+                if (_linkInFlight && _linkProvider == "itch") return false;
+                _pendingItchKey = key;
+                return true;
+            }
+        }
+
+        /// <summary>true while a LinkSteam() or LinkItch() request waits, runs or waits for its retry.</summary>
+        public bool IsLinking { get { lock (_gate) return _linkInFlight || _pendingLinkTicket != null || _pendingItchKey != null; } }
 
         /// <summary>Forgets the player: ends the session, clears the user ID, makes a new anonymous ID and starts a new session.</summary>
         public void Reset()
@@ -521,6 +573,7 @@ namespace ManalensSdk
             {
                 _heldTraits = null;
                 _pendingLinkTicket = null;
+                _pendingItchKey = null;
                 if (!_identityActive)
                 {
                     _userId = "";
@@ -1082,6 +1135,7 @@ namespace ManalensSdk
             _deferredTraits = null;
             _heldTraits = null;
             _pendingLinkTicket = null;
+            _pendingItchKey = null;
             _anonymousId = "";
             _userId = "";
             _sessionId = "";
@@ -2055,13 +2109,35 @@ namespace ManalensSdk
                 SendLink();
                 return;
             }
-            if (_pendingLinkTicket == null || _linkInFlight || !_identityActive || _anonymousId == "") return;
-            var body = new StringBuilder("{\"provider\":\"steam\",\"ticket\":");
-            Json.WriteString(body, _pendingLinkTicket);
+            if (!_identityActive || _anonymousId == "") return;
+            // The ItchLink option (P-2856): once per launch, after consent and
+            // after the install has events (the same wait as the SteamLink option).
+            if (!_itchAutoDone && _options.ItchLink && AutoLinkReady)
+            {
+                _itchAutoDone = true;
+                var key = ReadItchKey();
+                if (key != null && ItchKeyRe.IsMatch(key)) _pendingItchKey = key;
+            }
+            if (_linkInFlight) return;
+            StringBuilder body;
+            if (_pendingLinkTicket != null)
+            {
+                body = new StringBuilder("{\"provider\":\"steam\",\"ticket\":");
+                Json.WriteString(body, _pendingLinkTicket);
+                _pendingLinkTicket = null;
+                _linkProvider = "steam";
+            }
+            else if (_pendingItchKey != null)
+            {
+                body = new StringBuilder("{\"provider\":\"itch\",\"key\":");
+                Json.WriteString(body, _pendingItchKey);
+                _pendingItchKey = null;
+                _linkProvider = "itch";
+            }
+            else return;
             body.Append(",\"anonymous_id\":");
             Json.WriteString(body, _anonymousId);
             body.Append('}');
-            _pendingLinkTicket = null;
             _linkBody = body.ToString();
             _linkAnonymousId = _anonymousId;
             _linkAttempt = 0;
@@ -2108,7 +2184,7 @@ namespace ManalensSdk
         {
             if (status >= 200 && status < 300)
             {
-                if (_options.Debug) _log.Info("Steam account linked");
+                if (_options.Debug) _log.Info(_linkProvider == "itch" ? "itch.io account linked" : "Steam account linked");
                 FinishLink(true, status, "");
                 return;
             }
@@ -2126,16 +2202,42 @@ namespace ManalensSdk
             }
             var match = response == null ? null : RefusalCode.Match(response);
             var code = match != null && match.Success ? match.Groups[1].Value : "";
-            _log.Warning("LinkSteam() failed (HTTP " + status + (code == "" ? "" : " " + code) + ")");
+            // 409 ITCH_NOT_CONNECTED: the studio has no itch.io connection. The
+            // ItchLink option is on by default, so this is no warning.
+            var quiet = _linkProvider == "itch" && status == 409;
+            if (!quiet) _log.Warning((_linkProvider == "itch" ? "LinkItch()" : "LinkSteam()") + " failed (HTTP " + status + (code == "" ? "" : " " + code) + ")");
             FinishLink(false, status, code);
         }
 
         void FinishLink(bool linked, int status, string code)
         {
+            var provider = _linkProvider;
             _linkInFlight = false;
             _linkBody = null;
-            try { SteamLinked?.Invoke(linked, status, code); }
-            catch (Exception e) { _log.Warning("a SteamLinked handler threw: " + e.Message); }
+            _linkProvider = "";
+            var handler = provider == "itch" ? ItchLinked : SteamLinked;
+            try { handler?.Invoke(linked, status, code); }
+            catch (Exception e) { _log.Warning("a " + (provider == "itch" ? "ItchLinked" : "SteamLinked") + " handler threw: " + e.Message); }
+        }
+
+        /// <summary>
+        /// The itch.io key from the environment variable ITCHIO_API_KEY, or
+        /// null: not set, or not a desktop player (the itch.io app sets it only
+        /// for Windows, macOS and Linux games).
+        /// </summary>
+        string ReadItchKey()
+        {
+            var platform = _env.Platform;
+            if (platform != "windows" && platform != "macos" && platform != "linux") return null;
+            try
+            {
+                var key = _env.GetEnvironmentVariable?.Invoke(ItchKeyVariable);
+                return string.IsNullOrEmpty(key) ? null : key.Trim();
+            }
+            catch (Exception)
+            {
+                return null;
+            }
         }
 
         double TickInterval() => Math.Max(1, _options.FlushIntervalSeconds);
@@ -2146,7 +2248,10 @@ namespace ManalensSdk
         /// SteamLinkDelaySeconds ago: the SteamLink option links only then.
         /// LinkSteam() from the game does not wait for it.
         /// </summary>
-        public bool SteamLinkReady => _firstBatchAcceptedAt >= 0 && Now() >= _firstBatchAcceptedAt + SteamLinkDelaySeconds;
+        public bool SteamLinkReady => AutoLinkReady;
+
+        /// <summary>The wait of the SteamLink and ItchLink options: a batch of this launch was accepted SteamLinkDelaySeconds ago.</summary>
+        bool AutoLinkReady => _firstBatchAcceptedAt >= 0 && Now() >= _firstBatchAcceptedAt + SteamLinkDelaySeconds;
         static string Left(string value, int length) => value.Length > length ? value.Substring(0, length) : value;
 
         void RaiseFlushed(int sent, bool ok)

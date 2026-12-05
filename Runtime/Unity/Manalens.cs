@@ -48,6 +48,14 @@ namespace ManalensSdk
         /// </summary>
         public static event Action<bool, int, string> SteamLinked;
 
+        /// <summary>
+        /// The answer to LinkItch() and the ItchLink option: linked, the HTTP
+        /// status (0 when no request was made or the network failed), and the
+        /// API error code (for example ITCH_KEY_INVALID or ITCH_NOT_CONNECTED)
+        /// or NETWORK_ERROR, CONSENT_REQUIRED or IDENTITY_CHANGED. "" on success.
+        /// </summary>
+        public static event Action<bool, int, string> ItchLinked;
+
         /// <summary>Resets the static state when domain reload is off ("Enter Play Mode Options").</summary>
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         [Preserve]
@@ -59,6 +67,7 @@ namespace ManalensSdk
             Flushed = null;
             SendFailed = null;
             SteamLinked = null;
+            ItchLinked = null;
         }
 
         /// <summary>
@@ -131,6 +140,7 @@ namespace ManalensSdk
             client.Flushed += (sent, ok) => Flushed?.Invoke(sent, ok);
             client.SendFailed += (status, dropped) => SendFailed?.Invoke(status, dropped);
             client.SteamLinked += (linked, status, code) => SteamLinked?.Invoke(linked, status, code);
+            client.ItchLinked += (linked, status, code) => ItchLinked?.Invoke(linked, status, code);
             // No network (P-2853): skip the send, keep the events, and do not back off.
             // Only NotReachable is proof of no network; the other values do not prove a network.
             client.IsOffline = () => Application.internetReachability == NetworkReachability.NotReachable;
@@ -206,6 +216,20 @@ namespace ManalensSdk
             if (!Ready()) return false;
             SteamLink.StopAuto();
             return SteamLink.Request(_client);
+        }
+
+        /// <summary>
+        /// Links the itch.io account of this player. Null key: the SDK reads
+        /// ITCHIO_API_KEY, which the itch.io app sets when the launch action in
+        /// .itch.toml has scope = "profile:me" (Windows, macOS and Linux). Sent
+        /// after consent; the answer comes in ItchLinked. The ItchLink option
+        /// (on by default) does this for you. Returns false when there is no
+        /// valid key.
+        /// </summary>
+        public static bool LinkItch(string key = null)
+        {
+            if (!Ready()) return false;
+            return _client.LinkItch(key);
         }
 
         /// <summary>Forgets the player (sign out): new anonymous ID and new session.</summary>
