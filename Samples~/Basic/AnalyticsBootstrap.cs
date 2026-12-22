@@ -46,7 +46,7 @@ namespace ManalensSdk.Samples
 
         /// <summary>
         /// Call from a UI button: opens your website and keeps this player (cross-domain tracking).
-        /// GetCrossDomainUrl adds mn_aid=&lt;anonymous ID&gt;, and the web SDK on your website
+        /// GetCrossDomainUrl adds mn_aid=&lt;link code&gt;, and the web SDK on your website
         /// links the browser to this game install.
         /// </summary>
         public void OpenWiki()

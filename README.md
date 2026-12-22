@@ -9,23 +9,23 @@ Full guide: [docs.manalens.dev/sdks/unity](https://docs.manalens.dev/sdks/unity)
 In Unity, open **Window > Package Manager**, click **+**, choose **Add package from git URL**, and paste:
 
 ```
-https://github.com/manalens/manalens-unity.git#v0.14.0
+https://github.com/manalens/manalens-unity.git#v0.15.0
 ```
 
 Or add this line to `Packages/manifest.json` under `dependencies`:
 
 ```json
-"dev.manalens.sdk": "https://github.com/manalens/manalens-unity.git#v0.14.0"
+"dev.manalens.sdk": "https://github.com/manalens/manalens-unity.git#v0.15.0"
 ```
 
-Keep the `#v0.14.0` tag, so your build does not change when we release a new version.
+Keep the `#v0.15.0` tag, so your build does not change when we release a new version.
 
 ### From OpenUPM
 
 The package is on [OpenUPM](https://openupm.com/packages/dev.manalens.sdk/). With the OpenUPM CLI, run this command in the project folder:
 
 ```
-openupm add dev.manalens.sdk@0.14.0
+openupm add dev.manalens.sdk@0.15.0
 ```
 
 ## Start
@@ -134,11 +134,11 @@ Manalens.Traits(new Dictionary<string, object> { ["level"] = 3, ["difficulty"] =
 
 ## Cross-domain tracking
 
-Open your website from the game: `GetCrossDomainUrl(url)` adds `mn_aid=<anonymous ID>`. The web SDK on your website links the browser to this game install (an `alias` event), so reports count one player.
+Open your website from the game: `GetCrossDomainUrl(url)` adds `mn_aid=<link code>`, a new random code. The first browser that opens the link joins this game install (two `alias` events), so reports count one player. Call it when the player clicks: calls in the same 60 seconds share one code.
 
 ```csharp
 Application.OpenURL(Manalens.GetCrossDomainUrl("https://example.com/wiki"));
-// https://example.com/wiki?mn_aid=<anonymous ID>
+// https://example.com/wiki?mn_aid=<link code>
 ```
 
 - The query and the fragment stay. A `mn_aid` that is already in the URL is replaced.

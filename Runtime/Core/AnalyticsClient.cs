@@ -21,7 +21,7 @@ namespace ManalensSdk
     public sealed class AnalyticsClient
     {
         public const string LibraryName = "Manalens Unity SDK";
-        public const string LibraryVersion = "0.14.0";
+        public const string LibraryVersion = "0.15.0";
         public const string Engine = "unity";
         public const string StateName = "manalens_state";
         public const string QueueName = "manalens_queue";
@@ -163,6 +163,10 @@ namespace ManalensSdk
         // an opt-out write failed and is retried.
         bool _stateUnreadable, _stateCorrupt, _optOutMarker, _withdrawnThisRun, _optOutWritePending;
         string _anonymousId = "", _userId = "", _sessionId = "";
+        /// <summary>Calls of GetCrossDomainUrl in this time share one link code and one event.</summary>
+        const double LinkCodeReuseSeconds = 60;
+        string _linkCode, _linkCodeOwner;
+        double _linkCodeAt;
         double _sessionStartedAt, _lastActivityAt, _nextTickAt, _backoffUntil;
         int _flushAt = 20, _maxQueue = 1000, _failures;
         // The batch limit after a 413 (the batch was too large): half the last batch.
@@ -750,16 +754,20 @@ namespace ManalensSdk
 
         /// <summary>
         /// Cross-domain tracking. Makes a link to your website that keeps this player: adds
-        /// mn_aid=&lt;anonymous ID&gt; to the URL. The web SDK on your website links the
-        /// browser to this game install (an alias event), so reports count one player.
+        /// mn_aid=&lt;link code&gt; to the URL, and sends an alias event that ties the code to this
+        /// game install. The first browser that opens the link joins this player, so reports count
+        /// one player. Calls in the same 60 seconds share one code. Call it when the player clicks.
         /// The query and the fragment stay. A mn_aid that is already in the URL is replaced.
-        /// Before consent (or before Init, or without an anonymous ID) the URL is returned unchanged.
+        /// Before consent (or before Init, or without an anonymous ID, or when BeforeSend drops the event)
+        /// the URL is returned unchanged.
         /// </summary>
         public string GetCrossDomainUrl(string url)
         {
             lock (_gate)
             {
                 if (url == null || !_identityActive || _anonymousId == "") return url;
+                var code = CrossDomainCode();
+                if (code == null) return url;
                 var fragment = "";
                 var hashAt = url.IndexOf('#');
                 if (hashAt >= 0)
@@ -783,9 +791,27 @@ namespace ManalensSdk
                     if (key == CrossDomainParam) continue;
                     parts.Add(part);
                 }
-                parts.Add(CrossDomainParam + "=" + Uri.EscapeDataString(_anonymousId));
+                parts.Add(CrossDomainParam + "=" + code);
                 return url + "?" + string.Join("&", parts) + fragment;
             }
+        }
+
+        /// <summary>
+        /// The link code of a cross-domain link: a UUID of version 8, so the server can tell it
+        /// from an anonymous ID (version 4). Null when the alias event is not recorded.
+        /// </summary>
+        string CrossDomainCode()
+        {
+            var now = Now();
+            if (_linkCode != null && _linkCodeOwner == _anonymousId && now >= _linkCodeAt && now - _linkCodeAt < LinkCodeReuseSeconds) return _linkCode;
+            var id = NewId();
+            var code = id.Substring(0, 14) + "8" + id.Substring(15);
+            Touch();
+            if (!Enqueue(Build("track", "alias", new Dictionary<string, object> { { "link_id", code } }, -1))) return null;
+            _linkCode = code;
+            _linkCodeOwner = _anonymousId;
+            _linkCodeAt = now;
+            return code;
         }
 
         public bool IsInitialized { get { lock (_gate) return _initialized; } }

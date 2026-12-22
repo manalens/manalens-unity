@@ -278,7 +278,7 @@ namespace ManalensSdk
         /// <summary>
         /// Cross-domain tracking. Open your website from the game:
         /// <c>Application.OpenURL(Manalens.GetCrossDomainUrl("https://example.com/wiki"));</c>
-        /// It adds <c>mn_aid=&lt;anonymous ID&gt;</c>. The web SDK on your website links the
+        /// It adds <c>mn_aid=&lt;link code&gt;</c>. The web SDK on your website links the
         /// browser to this game install (an alias event), so reports count one player.
         /// Before consent (or before Init) the URL is returned unchanged.
         /// </summary>
