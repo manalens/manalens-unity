@@ -72,7 +72,7 @@ public static class E2EBuild
 
     public static void BuildWebGL()
     {
-        // WebGL is always IL2CPP, with managed code stripping: the same AOT path as Android and iOS IL2CPP builds.
+        // WebGL is always IL2CPP, with managed code stripping: the same AOT path as other IL2CPP builds.
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled;
         PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.FullWithStacktrace;
         PlayerSettings.SetManagedStrippingLevel(UnityEditor.Build.NamedBuildTarget.WebGL, ManagedStrippingLevel.High);
