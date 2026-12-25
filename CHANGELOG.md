@@ -6,7 +6,7 @@
   - The Google Play install referrer. The SDK sends no `install_referrer` event and no longer needs `com.android.installreferrer:installreferrer`. `Editor/ManalensDependencies.xml` is removed. If you added the Gradle line or the ProGuard rule by hand, you can remove them.
   - `context.system.device_model`, which only Android and iOS players sent.
   - For a custom engine layer: `AppEnvironment.InstallReferrer`, `IInstallReferrerSource`, `InstallReferrerResult`, `InstallReferrer`, and `DeviceDetails.DeviceModel` are removed.
-- The platform values `android` and `ios` stay, so a mobile build that has the SDK is not counted as another platform.
+- The platform values `android` and `ios` and the storefront value `play` are removed. The ingestion API does not accept them. A build for a platform that the SDK does not name, such as Android, sends `other`.
 - Desktop and WebGL players send the same events as before.
 
 ## 0.15.0 (2026-12-22)

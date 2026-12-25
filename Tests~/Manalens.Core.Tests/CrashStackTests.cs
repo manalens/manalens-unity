@@ -226,11 +226,11 @@ Stack Trace of Thread 4322:
         }
 
         [Fact]
-        public void MobilePlayersReadNothing()
+        public void PlayersOutsideDesktopReadNothing()
         {
             var device = new Device();
             var files = CrashAfter(device, 20);
-            CrashThenLaunch(device, files, platform: "android");
+            CrashThenLaunch(device, files, platform: "other");
             Assert.Equal(0, files.Reads);
         }
 
