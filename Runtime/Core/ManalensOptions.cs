@@ -50,8 +50,8 @@ namespace ManalensSdk
         /// <summary>
         /// Empty (default): detected from Application.platform. Set it when the
         /// detection cannot name the console, for example "switch2" in a
-        /// Nintendo Switch 2 build. Values: windows, macos, linux, web, android,
-        /// ios, ps5, xbox_series, xbox_one, switch, switch2 or other.
+        /// Nintendo Switch 2 build. Values: windows, macos, linux, web, ps5,
+        /// xbox_series, xbox_one, switch, switch2 or other.
         /// </summary>
         public string Platform = "";
         /// <summary>

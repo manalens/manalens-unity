@@ -50,8 +50,8 @@ namespace ManalensSdk
         /// <summary>Cross-domain tracking: the URL parameter with the anonymous ID that the web SDK reads.</summary>
         public const string CrossDomainParam = "mn_aid";
         /// <summary>The values of ManalensOptions.Platform (the collector platforms).</summary>
-        public static readonly string[] PlatformValues = { "windows", "macos", "linux", "web", "android", "ios", "ps5", "xbox_series", "xbox_one", "switch", "switch2", "other" };
-        public static readonly string[] Storefronts = { "steam", "itch", "epic", "gog", "app_store", "play", "psn", "xbox", "nintendo", "other" };
+        public static readonly string[] PlatformValues = { "windows", "macos", "linux", "web", "ps5", "xbox_series", "xbox_one", "switch", "switch2", "other" };
+        public static readonly string[] Storefronts = { "steam", "itch", "epic", "gog", "app_store", "psn", "xbox", "nintendo", "other" };
         public static readonly string[] Severities = { "debug", "info", "warning", "error", "critical" };
         /// <summary>The <c>source</c> of an error: a TrackError call, or an automatic capture.</summary>
         public const string SourceManual = "manual";

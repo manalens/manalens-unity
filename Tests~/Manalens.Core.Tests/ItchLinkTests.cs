@@ -108,8 +108,6 @@ namespace Manalens.Tests
 
         [Theory]
         [InlineData("web")]
-        [InlineData("android")]
-        [InlineData("ios")]
         [InlineData("ps5")]
         [InlineData("switch")]
         [InlineData("other")]
