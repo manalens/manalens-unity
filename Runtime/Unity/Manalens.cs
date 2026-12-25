@@ -128,8 +128,6 @@ namespace ManalensSdk
                 // Screen and system details (P-2893, P-3028), read here on the main thread.
                 DeviceDetails = ReadDeviceDetails(),
                 EngineVersion = Application.unityVersion,
-                // The Google Play install referrer (P-3032), in Android players only.
-                InstallReferrer = AndroidInstallReferrer.ForThisPlayer(Log),
             };
 #if UNITY_WEBGL && !UNITY_EDITOR
             IStorage storage = BrowserStorage.Create();
@@ -325,8 +323,7 @@ namespace ManalensSdk
         static DeviceDetails ReadDeviceDetails()
         {
             var details = new DeviceDetails();
-            var platform = Application.platform;
-            var web = platform == RuntimePlatform.WebGLPlayer;
+            var web = Application.platform == RuntimePlatform.WebGLPlayer;
             try
             {
                 var resolution = Screen.currentResolution;
@@ -359,11 +356,6 @@ namespace ManalensSdk
             try { details.Gpu = SystemInfo.graphicsDeviceName; } catch (Exception) { }
             try { details.VramMb = SystemInfo.graphicsMemorySize; } catch (Exception) { }
             try { details.GraphicsApi = DeviceDetails.GraphicsApiFromUnity(SystemInfo.graphicsDeviceType.ToString(), web); } catch (Exception) { }
-            // Only on phones and tablets: on desktop Unity gives board names (System Product Name).
-            if (platform == RuntimePlatform.Android || platform == RuntimePlatform.IPhonePlayer)
-            {
-                try { details.DeviceModel = SystemInfo.deviceModel; } catch (Exception) { }
-            }
             return details;
         }
 

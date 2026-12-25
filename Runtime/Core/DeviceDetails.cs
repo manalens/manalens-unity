@@ -22,7 +22,6 @@ namespace ManalensSdk
         public const int CpuMaxLength = 128;
         public const int GpuMaxLength = 128;
         public const int GpuDriverMaxLength = 64;
-        public const int DeviceModelMaxLength = 64;
         public const int EngineVersionMaxLength = 32;
         public const int MaxCpuCores = 1024;
         public const long MaxMemoryMb = 16777216;
@@ -59,8 +58,6 @@ namespace ManalensSdk
         public long VramMb;
         /// <summary>One of GraphicsApiValues (Unity: GraphicsApiFromUnity(SystemInfo.graphicsDeviceType)).</summary>
         public string GraphicsApi;
-        /// <summary>The device model on Android and iOS (Unity: SystemInfo.deviceModel). The Unity layer leaves it null on other platforms.</summary>
-        public string DeviceModel;
 
         // A version in parentheses: the build of "Windows 11  (10.0.22631) 64bit".
         static readonly Regex ParenthesizedVersion = new Regex(@"\((\d+(?:\.\d+)+)\)", RegexOptions.CultureInvariant);
@@ -187,7 +184,7 @@ namespace ManalensSdk
 
         /// <summary>
         /// The context.system keys (os_version, cpu, cpu_arch, cpu_cores,
-        /// memory_mb, gpu, gpu_driver, vram_mb, graphics_api, device_model), or
+        /// memory_mb, gpu, gpu_driver, vram_mb, graphics_api), or
         /// null when none is known.
         /// </summary>
         internal List<KeyValuePair<string, object>> SystemValues()
@@ -209,8 +206,6 @@ namespace ManalensSdk
             if (VramMb >= 1 && VramMb <= MaxVramMb) values.Add(Pair("vram_mb", VramMb));
             var api = GraphicsApi?.Trim();
             if (!string.IsNullOrEmpty(api) && Array.IndexOf(GraphicsApiValues, api) >= 0) values.Add(Pair("graphics_api", api));
-            var model = Clean(DeviceModel, DeviceModelMaxLength);
-            if (model != null) values.Add(Pair("device_model", model));
             return values.Count > 0 ? values : null;
         }
 

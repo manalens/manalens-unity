@@ -1,6 +1,6 @@
 # Manalens for Unity
 
-Game analytics for Unity 2021.3 or later: sessions, launches, game events, errors and crashes. The SDK sends [app events](https://docs.manalens.dev/sdks/app-events) to `POST {endpoint}/v0/events` with your project's publishable key. It has no dependencies (on Android it uses the Google Play Install Referrer library, see [Android install referrer](#android-install-referrer)) and works on Windows, macOS, Linux, Android, iOS and WebGL.
+Game analytics for Unity 2021.3 or later: sessions, launches, game events, errors and crashes. The SDK sends [app events](https://docs.manalens.dev/sdks/app-events) to `POST {endpoint}/v0/events` with your project's publishable key. It has no dependencies and works on Windows, macOS, Linux, and WebGL. It does not support mobile games (Android and iOS).
 
 Full guide: [docs.manalens.dev/sdks/unity](https://docs.manalens.dev/sdks/unity).
 
@@ -72,7 +72,7 @@ The SDK sends `game_open`, `game_updated` (see [Updates](#updates)), `session_st
 - `screen.width`, `screen.height`: the primary screen size in pixels (`Screen.currentResolution`).
 - `screen.dpi`: `Screen.dpi`, rounded to an integer.
 - `screen.refresh_rate`: the refresh rate in Hz (`Screen.currentResolution.refreshRateRatio`; `refreshRate` before Unity 2022.2), with at most two decimals, for example `59.94`.
-- `system.os_version`: the numeric OS version from `SystemInfo.operatingSystem`, without the OS name: `10.0.22631` on Windows (major.minor.build; Manalens shows a build of 22000 or more as Windows 11), `14.5.0` on macOS, the kernel version on Linux without its suffix (`6.5`), `14` on Android, `17.5.1` on iOS.
+- `system.os_version`: the numeric OS version from `SystemInfo.operatingSystem`, without the OS name: `10.0.22631` on Windows (major.minor.build; Manalens shows a build of 22000 or more as Windows 11), `14.5.0` on macOS, the kernel version on Linux without its suffix (`6.5`).
 - `system.cpu`: the CPU model name (`SystemInfo.processorType`, at most 128 characters).
 - `system.cpu_arch`: `x64`, `x86`, `arm64`, `arm`, or `other` (`RuntimeInformation.ProcessArchitecture`; `other` in a WebGL player).
 - `system.cpu_cores`: the number of logical processors (`SystemInfo.processorCount`).
@@ -80,7 +80,6 @@ The SDK sends `game_open`, `game_updated` (see [Updates](#updates)), `session_st
 - `system.gpu`: the GPU model name (`SystemInfo.graphicsDeviceName`, at most 128 characters). Not sent without graphics (`Null Device`).
 - `system.vram_mb`: video memory in MB (`SystemInfo.graphicsMemorySize`).
 - `system.graphics_api`: `SystemInfo.graphicsDeviceType` as `d3d11`, `d3d12`, `vulkan`, `metal`, `opengl` (OpenGL Core), `opengles`, `webgpu`, or `other`. A WebGL player sends `webgl2` (`webgl` for WebGL 1). Not sent without graphics.
-- `system.device_model`: the device model on Android and iOS only (`SystemInfo.deviceModel`, for example `iPhone15,2` or `Pixel 8`). On desktop Unity gives board names, so it is not sent.
 - `app.engine_version`: `Application.unityVersion`, for example `2022.3.18f1`.
 
 Unity gives no GPU driver version, so the SDK sends no `system.gpu_driver`. A value that Unity does not give (an empty string, 0, a throw, a value outside the collector's range) is not sent, and an empty object is not sent. In text values, control characters become spaces, and the value is trimmed and cut to its length. `BeforeSend` sees the values but cannot change `screen`, `system`, or `app`. A custom engine layer gives `AppEnvironment.DeviceDetails` and `AppEnvironment.EngineVersion`.
@@ -96,29 +95,6 @@ At launch, after `game_open`, the SDK sends `game_updated` when the app version 
 ## Editor runs
 
 Play mode in the Unity Editor sends events like a live game, and dev and live data go to the same project. Editor runs (`Application.isEditor`) send `EditorBuild` (default `"dev"`) as `context.app.build` in place of `Build`, so you can filter them out with no change to `Build`. Set `EditorBuild` (or **Editor Build** in **Project Settings > Manalens**) to another label, or to empty to send `Build`. A player build always sends `Build`. Editor runs send no `game_updated` and do not change the saved version. To send nothing from the editor, turn off **Enabled In Editor** (or pass `Enabled = !Application.isEditor`).
-
-## Android install referrer
-
-In Android players, the SDK asks Google Play once per install for the [install referrer](https://developer.android.com/google/play/installreferrer) and sends one `install_referrer` event with:
-
-- `referrer`: the Play install referrer string (at most 1024 characters), for example `utm_source=google-play&utm_medium=organic`. Manalens reads `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, and `gclid` from it.
-- `referrer_click_s`: `referrerClickTimestampSeconds`, when it is not 0.
-- `install_begin_s`: `installBeginTimestampSeconds`, when it is not 0.
-
-The SDK asks at `Init()` (or at `SetConsent(true)` in consent mode; never before consent), only when `Storefront` is `play` or not set. The answer comes later; the event goes out when it arrives. After an answer `OK`, the SDK remembers in its state file that the event was sent. After `FEATURE_NOT_SUPPORTED` or `DEVELOPER_ERROR` it remembers to never ask again. After `SERVICE_UNAVAILABLE`, `SERVICE_DISCONNECTED`, another code, or no answer, it asks again at the next launch. No advertising ID, no extra permission, no prompt.
-
-The SDK needs the Gradle dependency `com.android.installreferrer:installreferrer:2.2`:
-
-- With the External Dependency Manager package (install it from Package Manager), nothing to do: the package declares it in `Editor/ManalensDependencies.xml`. Run **Assets > External Dependency Manager > Android Resolver > Resolve** if your project does not resolve on build.
-- Without it, turn on **Player Settings > Android > Publishing Settings > Custom Main Gradle Template** and add the line to the `dependencies` block of `Assets/Plugins/Android/mainTemplate.gradle`:
-
-  ```gradle
-  implementation 'com.android.installreferrer:installreferrer:2.2'
-  ```
-
-- With **Minify** (R8 or ProGuard) on, keep the library's classes, which the SDK calls through JNI: add `-keep class com.android.installreferrer.** { *; }` to `Assets/Plugins/Android/proguard-user.txt` (**Custom Proguard File**).
-
-Without the dependency, the SDK logs one warning per launch and sends no `install_referrer` event; everything else works. Any error of the Android call is logged once and does not stop the game. The Android code has not run on a device in this package's tests (the rules run in the .NET tests with a fake): check an internal test track build before you rely on it.
 
 ## Traits
 
@@ -218,8 +194,8 @@ itch.io serves HTML5 builds from `html.itch.zone` and `html-classic.itch.zone`. 
 ## Layout
 
 - `Runtime/Core`: the engine-independent SDK (no UnityEngine reference): envelopes, identity, sessions, queue, retries, consent, errors.
-- `Runtime/Unity`: the Unity layer: the `Manalens` static API, a hidden MonoBehaviour (Update, focus, pause, quit, log capture), UnityWebRequest, and the WebGL storage (`localStorage` through `WebGL/ManalensStorage.jslib`, else PlayerPrefs). `AndroidInstallReferrer.cs` is the JNI glue for the Play install referrer.
-- `Editor`: the **Project Settings > Manalens** page, and `ManalensDependencies.xml` (the Android dependency for the External Dependency Manager).
+- `Runtime/Unity`: the Unity layer: the `Manalens` static API, a hidden MonoBehaviour (Update, focus, pause, quit, log capture), UnityWebRequest, and the WebGL storage (`localStorage` through `WebGL/ManalensStorage.jslib`, else PlayerPrefs).
+- `Editor`: the **Project Settings > Manalens** page.
 - `Samples~/Basic`: a bootstrap component.
 - `Tests~`: .NET projects that build and test the core outside Unity (`dotnet test`), fixtures and a local end-to-end runner. Unity does not import folders that end in `~`.
 - `.github/workflows`: CI (`ci.yml`) runs `dotnet test 'Tests~/Manalens.Core.Tests'`, the Unity layer compile check (`Tests~/UnityStubs`), and the `.meta` check on each pull request. `release.yml` makes a release from a `v*` tag.

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Mobile games are not supported. Manalens is for games on PC, Mac, Linux, consoles, and the web, so the code for Android and iOS is removed:
+  - The Google Play install referrer. The SDK sends no `install_referrer` event and no longer needs `com.android.installreferrer:installreferrer`. `Editor/ManalensDependencies.xml` is removed. If you added the Gradle line or the ProGuard rule by hand, you can remove them.
+  - `context.system.device_model`, which only Android and iOS players sent.
+  - For a custom engine layer: `AppEnvironment.InstallReferrer`, `IInstallReferrerSource`, `InstallReferrerResult`, `InstallReferrer`, and `DeviceDetails.DeviceModel` are removed.
+- The platform values `android` and `ios` stay, so a mobile build that has the SDK is not counted as another platform.
+- Desktop and WebGL players send the same events as before.
+
 ## 0.15.0 (2026-12-22)
 
 - Cross-domain links have a new code for each link: `GetCrossDomainUrl()` now puts a random link code (a UUID, version 8) in `mn_aid`, not the anonymous ID. The SDK sends one `alias` event with `link_id`, so Manalens knows that the code belongs to this game install. Only the first browser that opens a link joins the player, so a shared link no longer joins other players. The anonymous ID is no longer in the URL.

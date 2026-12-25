@@ -166,7 +166,7 @@ namespace Manalens.Tests
             {
                 ScreenWidth = 0, ScreenHeight = -5, ScreenDpi = 0, RefreshRate = double.NaN,
                 OsVersion = "  ", Cpu = " \t ", CpuArch = "", CpuCores = 0, MemoryMb = 0,
-                Gpu = "Null Device", GpuDriver = "", VramMb = 0, GraphicsApi = null, DeviceModel = "\n",
+                Gpu = "Null Device", GpuDriver = "", VramMb = 0, GraphicsApi = null,
             };
             foreach (var e in Events(new Device { DeviceDetails = details }))
             {
@@ -207,33 +207,20 @@ namespace Manalens.Tests
         }
 
         [Fact]
-        public void TheDeviceModelIsTheLastKey()
-        {
-            var details = Device.FixedDeviceDetails();
-            details.DeviceModel = "Pixel 8";
-            var system = System(details);
-            Assert.Equal("device_model", system.EnumerateObject().Last().Name);
-            Assert.Equal("Pixel 8", system.Str("device_model"));
-        }
-
-        [Fact]
         public void TextIsCleanedTrimmedAndCut()
         {
             var details = new DeviceDetails
             {
                 OsVersion = " 14 ",
                 Cpu = new string('c', 127) + "😀", // A surrogate pair across the limit is not split.
-                Gpu = "\tAMD Radeon\nRX 7900 XTX  ",
+                Gpu = "\tAMD Radeon\nRX\u00007900 XTX  ",
                 GpuDriver = new string('d', 70),
-                DeviceModel = "iPhone15,2\u0000" + new string('m', 70),
             };
             var system = System(details);
             Assert.Equal("14", system.Str("os_version"));
             Assert.Equal(new string('c', 127), system.Str("cpu"));
             Assert.Equal("AMD Radeon RX 7900 XTX", system.Str("gpu"));
             Assert.Equal(new string('d', 64), system.Str("gpu_driver"));
-            Assert.Equal(64, system.Str("device_model").Length);
-            Assert.StartsWith("iPhone15,2 m", system.Str("device_model"));
             details.Cpu = new string('x', 200);
             details.Gpu = new string('g', 200);
             system = System(details);
