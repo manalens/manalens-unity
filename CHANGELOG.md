@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.16.0 (2026-12-25)
 
 - Mobile games are not supported. Manalens is for games on PC, Mac, Linux, consoles, and the web, so the code for Android and iOS is removed:
   - The Google Play install referrer. The SDK sends no `install_referrer` event and no longer needs `com.android.installreferrer:installreferrer`. `Editor/ManalensDependencies.xml` is removed. If you added the Gradle line or the ProGuard rule by hand, you can remove them.
