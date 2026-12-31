@@ -52,6 +52,35 @@ namespace Manalens.Tests
             Assert.False(client.Init());
         }
 
+        [Theory]
+        [InlineData("http://collect.example.com", "", "Endpoint is an http:// URL")]
+        [InlineData("HTTP://192.168.1.20:3001/", "", "Endpoint is an http:// URL")]
+        [InlineData("http://localhost.example.com", "", "Endpoint is an http:// URL")]
+        [InlineData("https://collect.example.com", "http://api.example.com", "ApiEndpoint is an http:// URL")]
+        [InlineData("https://collect.example.com", "", null)]
+        [InlineData("http://localhost:3001", "", null)]
+        [InlineData("http://127.0.0.1:9", "http://127.0.0.1:3001", null)]
+        [InlineData("http://[::1]:3001", "", null)]
+        public void WarnsOnceAboutAnEndpointWithoutEncryption(string endpoint, string apiEndpoint, string warning)
+        {
+            var device = new Device();
+            var client = device.Launch(Device.Options(o => { o.Endpoint = endpoint; o.ApiEndpoint = apiEndpoint; }), init: false);
+            Assert.True(client.Init());
+            var lines = device.Log.Lines.Where(line => line.Contains("without encryption")).ToList();
+            if (warning == null) { Assert.Empty(lines); return; }
+            Assert.StartsWith("warning: " + warning, Assert.Single(lines));
+        }
+
+        [Fact]
+        public void SetEndpointWarnsAboutAnEndpointWithoutEncryption()
+        {
+            var device = new Device();
+            var client = device.Launch();
+            Assert.False(device.Log.Has("without encryption"));
+            client.SetEndpoint("http://collect.example.com");
+            Assert.True(device.Log.Has("warning: Endpoint is an http:// URL"));
+        }
+
         [Fact]
         public void DisabledSendsNothingAndWritesNothing()
         {

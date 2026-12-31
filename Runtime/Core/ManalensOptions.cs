@@ -8,7 +8,7 @@ namespace ManalensSdk
     {
         /// <summary>The project publishable key (mana_pk_...). Never a secret key or an API key.</summary>
         public string PublishableKey = "";
-        /// <summary>The collector URL, without /v0/events.</summary>
+        /// <summary>The collector URL, without /v0/events. Use https://: with http:// the SDK logs a warning, except for a server on this machine.</summary>
         public string Endpoint = "";
         /// <summary>
         /// The API URL of LinkSteam() and LinkItch(). Empty (default): the Endpoint with an

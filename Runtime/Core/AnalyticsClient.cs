@@ -2035,8 +2035,14 @@ namespace ManalensSdk
                 api = builder.Uri.GetComponents(UriComponents.SchemeAndServer | UriComponents.Path, UriFormat.UriEscaped);
             }
             _linkUrl = api.TrimEnd('/') + "/v0/link";
+            if (IsPlainHttp(endpoint)) _log.Warning("Endpoint is an http:// URL: events are sent without encryption. Use https:// in a build for players");
+            else if (IsPlainHttp(api)) _log.Warning("ApiEndpoint is an http:// URL: the Steam ticket or itch.io key is sent without encryption. Use https:// in a build for players");
             return true;
         }
+
+        /// <summary>true for an http:// URL to another machine. A test server on this machine (localhost, 127.0.0.1, [::1]) is not one.</summary>
+        internal static bool IsPlainHttp(string url)
+            => Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme == "http" && !uri.IsLoopback;
 
         /// <summary>The URL of LinkSteam().</summary>
         public string LinkSteamUrl { get { lock (_gate) return _linkUrl; } }
